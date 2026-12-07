@@ -22,8 +22,7 @@ return [
         'timezone' => 'UTC',
     ],
     'database' => [
-        // sqlite (default — works after create-project with no MySQL)
-        // or mysql. Empty string disables DB registration and post/demo routes.
+        // sqlite (default) or mysql. Empty string disables database registration.
         'driver' => 'sqlite',
         'host' => 'localhost',
         'dbname' => '',
