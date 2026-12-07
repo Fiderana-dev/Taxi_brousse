@@ -23,18 +23,13 @@ return [
     ],
     'database' => [
         // sqlite (default) or mysql. Empty string disables database registration.
-        'driver' => 'sqlite',
+        'driver' => '',
         'host' => 'localhost',
         'dbname' => '',
         'user' => '',
         'password' => '',
-        'file_path' => __DIR__ . '/../../database.sqlite',
+        'file_path' => '',
         'charset' => 'utf8mb4',
-    ],
-    'session' => [
-        'prefix' => 'flight_sess_',
-        // null = system temp /flight_sessions (see flightphp/session docs)
-        'save_path' => null,
     ],
     'runway' => [
         'index_root' => 'public/index.php',

@@ -27,14 +27,10 @@
         "ext-pdo": "*",
         "flightphp/core": "^3.18",
         "flightphp/runway": "^1.2",
-        "flightphp/active-record": "^0.7",
-        "flightphp/session": "^0.3",
         "level-2/dice": "^4.0",
-        "tracy/tracy": "^2.9",
         "twig/twig": "^2.15 || ^3.0"
     },
     "require-dev": {
-        "flightphp/tracy-extensions": "^0.1 || ^0.2",
         "phpstan/phpstan": "^1.12",
         "phpunit/phpunit": "^9.6"
     },

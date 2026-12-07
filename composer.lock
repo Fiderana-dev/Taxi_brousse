@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d5dc39c3d55e01cb56c0af056de2f718",
+    "content-hash": "8bd8451f7bf95e14704cfdff87d32ec9",
     "packages": [
         {
             "name": "adhocore/cli",
@@ -78,71 +78,6 @@
                 }
             ],
             "time": "2025-05-11T13:23:54+00:00"
-        },
-        {
-            "name": "flightphp/active-record",
-            "version": "v0.7.3",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/flightphp/active-record.git",
-                "reference": "020861a1c095e47f1d86998ea8c7536ef88b0bb0"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/flightphp/active-record/zipball/020861a1c095e47f1d86998ea8c7536ef88b0bb0",
-                "reference": "020861a1c095e47f1d86998ea8c7536ef88b0bb0",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=7.4"
-            },
-            "require-dev": {
-                "ext-pdo_sqlite": "*",
-                "flightphp/runway": "^0.2 || ^1.0",
-                "phpunit/phpunit": "^9.0",
-                "rregeer/phpunit-coverage-check": "^0.3.1",
-                "squizlabs/php_codesniffer": "^3.8"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "flight\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Lloyd Zhou",
-                    "email": "lloydzhou@qq.com",
-                    "homepage": "https://lloydzhou.github.io/",
-                    "role": "Original Developer"
-                },
-                {
-                    "name": "n0nag0n",
-                    "email": "n0nag0n@sky-9.com",
-                    "role": "Maintainer"
-                }
-            ],
-            "description": "Micro Active Record library in PHP, support chain calls, events, and relations.",
-            "homepage": "https://docs.flightphp.com",
-            "keywords": [
-                "Active Record",
-                "Simple",
-                "database",
-                "lite",
-                "micro",
-                "orm",
-                "pdo",
-                "relation"
-            ],
-            "support": {
-                "issues": "https://github.com/flightphp/active-record/issues",
-                "source": "https://github.com/flightphp/active-record/tree/v0.7.3"
-            },
-            "time": "2026-09-10T05:30:22+00:00"
         },
         {
             "name": "flightphp/core",
@@ -280,63 +215,6 @@
                 "source": "https://github.com/flightphp/runway/tree/v1.2.6"
             },
             "time": "2026-01-15T05:31:38+00:00"
-        },
-        {
-            "name": "flightphp/session",
-            "version": "v0.3.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/flightphp/session.git",
-                "reference": "7050d778c36b770d5f5f2102ed8dd0127cd6012c"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/flightphp/session/zipball/7050d778c36b770d5f5f2102ed8dd0127cd6012c",
-                "reference": "7050d778c36b770d5f5f2102ed8dd0127cd6012c",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=7.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^9.0",
-                "rregeer/phpunit-coverage-check": "^0.3.1",
-                "squizlabs/php_codesniffer": "^3.8"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "flight\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "n0nag0n",
-                    "email": "n0nag0n@sky-9.com",
-                    "role": "Owner"
-                }
-            ],
-            "description": "Tidy session library for Flight PHP",
-            "homepage": "https://docs.flightphp.com",
-            "keywords": [
-                "Simple",
-                "easy",
-                "flight",
-                "framework",
-                "lightweight",
-                "micro",
-                "php",
-                "session"
-            ],
-            "support": {
-                "issues": "https://github.com/flightphp/session/issues",
-                "source": "https://github.com/flightphp/session/tree/v0.3.1"
-            },
-            "time": "2026-11-25T18:08:03+00:00"
         },
         {
             "name": "level-2/dice",
@@ -790,87 +668,6 @@
             "time": "2026-12-05T12:29:41+00:00"
         },
         {
-            "name": "tracy/tracy",
-            "version": "v2.12.3",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/nette/tracy.git",
-                "reference": "05919f5d793bc7eb938e5a9c1480495bb2385f97"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/nette/tracy/zipball/05919f5d793bc7eb938e5a9c1480495bb2385f97",
-                "reference": "05919f5d793bc7eb938e5a9c1480495bb2385f97",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "ext-session": "*",
-                "php": "8.2 - 8.6"
-            },
-            "conflict": {
-                "nette/di": "<3.0"
-            },
-            "require-dev": {
-                "latte/latte": "^2.5 || ^3.0",
-                "nette/di": "^3.1",
-                "nette/http": "^3.0",
-                "nette/mail": "^3.1 || ^4.0",
-                "nette/phpstan-rules": "^1.0",
-                "nette/tester": "^2.6",
-                "nette/utils": "^3.0 || ^4.0",
-                "phpstan/extension-installer": "^1.4@stable",
-                "phpstan/phpstan": "^2.3@stable",
-                "psr/log": "^1.0 || ^2.0 || ^3.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "2.12-dev"
-                }
-            },
-            "autoload": {
-                "files": [
-                    "src/Tracy/functions.php"
-                ],
-                "psr-4": {
-                    "Tracy\\": "src"
-                },
-                "classmap": [
-                    "src"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "BSD-3-Clause"
-            ],
-            "authors": [
-                {
-                    "name": "David Grudl",
-                    "homepage": "https://davidgrudl.com"
-                }
-            ],
-            "description": "😎 Tracy: the addictive PHP debugger. Clear error pages with full context, a debug bar, readable dumps, AJAX and CLI support, and logging with e-mail alerts in production.",
-            "homepage": "https://tracy.nette.org",
-            "keywords": [
-                "debug bar",
-                "debugger",
-                "debugging",
-                "dump",
-                "error handler",
-                "logging",
-                "nette",
-                "tracy",
-                "var_dump",
-                "whoops"
-            ],
-            "support": {
-                "issues": "https://github.com/nette/tracy/issues",
-                "source": "https://github.com/nette/tracy/tree/v2.12.3"
-            },
-            "time": "2026-12-01T14:14:15+00:00"
-        },
-        {
             "name": "twig/twig",
             "version": "v3.31.1",
             "source": {
@@ -1021,52 +818,6 @@
                 }
             ],
             "time": "2022-12-30T00:23:10+00:00"
-        },
-        {
-            "name": "flightphp/tracy-extensions",
-            "version": "v0.2.8",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/flightphp/tracy-extensions.git",
-                "reference": "1d939e1f628d9d522821bebd34ae5bc5e16ccfd3"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/flightphp/tracy-extensions/zipball/1d939e1f628d9d522821bebd34ae5bc5e16ccfd3",
-                "reference": "1d939e1f628d9d522821bebd34ae5bc5e16ccfd3",
-                "shasum": ""
-            },
-            "require": {
-                "flightphp/core": "^3.18.0",
-                "php": ">=8.0",
-                "tracy/tracy": "^2.10"
-            },
-            "require-dev": {
-                "ghostff/session": "^2.1",
-                "phpunit/phpunit": "^9.6"
-            },
-            "type": "library",
-            "autoload": {
-                "classmap": [
-                    "src/"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "n0nag0n",
-                    "email": "n0nag0n@sky-9.com"
-                }
-            ],
-            "description": "A few Flight specific extensions for Tracy Debugger to help debug your code quickly.",
-            "support": {
-                "issues": "https://github.com/flightphp/tracy-extensions/issues",
-                "source": "https://github.com/flightphp/tracy-extensions/tree/v0.2.8"
-            },
-            "time": "2026-06-13T20:21:11+00:00"
         },
         {
             "name": "myclabs/deep-copy",
