@@ -18,3 +18,6 @@ $router->group('', function (Router $router) {
 Flight::route('/hello', function () {
     echo 'Hello World!';
 });
+$router->get('/connexion', [App\Controller\ConnexionController::class, 'index']);
+$router->post('/connexion', [App\Controller\ConnexionController::class, 'login']);
+$router->get('/deconnexion', [App\Controller\DeconnexionController::class, 'index']);

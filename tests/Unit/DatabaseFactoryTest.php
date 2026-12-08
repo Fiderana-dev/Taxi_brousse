@@ -14,7 +14,7 @@ class DatabaseFactoryTest extends TestCase
     public function ConnectionTaxiBrousseDatabase(): void
     {
         /** @var array<string,mixed> $values */
-        $values = require __DIR__ . '/../../app/config/config_sample.php';
+        $values = require __DIR__ . '/../../app/config/config.php';
         $config = new Config($values);
 
         $dbPath = (string) $config->get('database.file_path');
