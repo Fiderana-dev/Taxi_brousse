@@ -58,6 +58,15 @@ CREATE TABLE trajet (
         REFERENCES gare_routier(id_gare_routier)
 );
 
+CREATE UNIQUE INDEX unique_trajet
+ON trajet (id_gare_routier_depart, id_gare_routier_destinateur);
+
+CREATE UNIQUE INDEX unique_trajet_sans_sens
+ON trajet (
+    MIN(id_gare_routier_depart, id_gare_routier_destinateur),
+    MAX(id_gare_routier_depart, id_gare_routier_destinateur)
+);
+
 -- TABLE FRAIS TRAJET
 CREATE TABLE frais_trajet (
     id_frais_trajet INTEGER PRIMARY KEY AUTOINCREMENT,
