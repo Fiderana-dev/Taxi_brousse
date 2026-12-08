@@ -1,0 +1,94 @@
+<?php
+
+$title = isset($title) && is_string($title) ? $title : 'Taxi-Brousse';
+$base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
+$csp_nonce = isset($csp_nonce) && is_string($csp_nonce) ? $csp_nonce : '';
+$is_authenticated = isset($is_authenticated) && $is_authenticated === true;
+$content = isset($content) && is_string($content) ? $content : '';
+$escape = static function (string $value): string {
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $escape($title) ?></title>
+    <style nonce="<?= $escape($csp_nonce) ?>">
+        :root {
+            --bg: #0f1419;
+            --panel: #1a2332;
+            --text: #e7ecf3;
+            --muted: #8b9bb4;
+            --accent: #3d8bfd;
+            --border: #2a3548;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 1.5rem;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            background: var(--panel);
+        }
+        header .brand { font-weight: 700; letter-spacing: 0.02em; }
+        header nav { display: flex; gap: 1rem; align-items: center; font-size: 0.95rem; }
+        header nav a, header nav .disabled { color: var(--text); }
+        header nav .disabled { color: var(--muted); cursor: not-allowed; }
+        .profile-icon { display: inline-flex; color: var(--text); }
+        .profile-icon svg { width: 1.4rem; height: 1.4rem; }
+        main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        h1 { margin-top: 0; font-size: 1.75rem; }
+        label { display: block; margin: 1rem 0 0.35rem; }
+        input, button {
+            font: inherit;
+            padding: 0.6rem;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        input { display: block; width: 100%; }
+        button { margin-top: 1rem; cursor: pointer; }
+        [role="alert"] { color: #ff9a9a; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">Taxi-Brousse</div>
+        <nav aria-label="Navigation principale">
+            <a href="<?= $escape($base_url) ?>">Accueil</a>
+            <span class="disabled" aria-disabled="true">Réservation</span>
+            <span class="disabled" aria-disabled="true">Offre</span>
+            <?php if ($is_authenticated): ?>
+                <span class="profile-icon" role="img" aria-label="Profil" title="Profil">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 21a8 8 0 0 1 16 0"></path>
+                    </svg>
+                </span>
+            <?php else: ?>
+                <a href="<?= $escape($base_url) ?>connexion">Se connecter</a>
+            <?php endif; ?>
+        </nav>
+    </header>
+    <main><?= $content ?></main>
+</body>
+</html>
