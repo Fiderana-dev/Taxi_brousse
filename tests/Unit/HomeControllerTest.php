@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Utils\Config;
 use App\Controller\HomeController;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
@@ -24,20 +24,13 @@ class HomeControllerTest extends TestCase
             ->with(
                 'welcome',
                 $this->callback(static function (array $data): bool {
-                    return isset($data['message'], $data['env'], $data['debug'])
-                        && $data['env'] === 'testing'
-                        && $data['debug'] === true;
+                    return array_key_exists('is_authenticated', $data)
+                        && $data['is_authenticated'] === false;
                 })
             );
 
-        $config = new Config([
-            'app' => [
-                'env' => 'testing',
-                'debug' => true,
-            ],
-        ]);
-
-        $controller = new HomeController($app, $config);
+        $session = new Session(['test_mode' => true, 'test_session_id' => 'home-controller']);
+        $controller = new HomeController($app, $session);
         $controller->index();
     }
 }

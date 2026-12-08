@@ -4,37 +4,28 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Utils\Config;
 use flight\Engine;
+use flight\Session;
 
-/**
- * Welcome page controller — canonical controller example for the skeleton.
- *
- * No Flight:: facade. No $_ENV. Inject what you need.
- */
 class HomeController
 {
     /** @var Engine */
     private $app;
 
-    /** @var Config */
-    private $config;
+    /** @var Session */
+    private $session;
 
-    /**
-     * @param Engine $app
-     */
-    public function __construct(Engine $app, Config $config)
+    public function __construct(Engine $app, Session $session)
     {
         $this->app = $app;
-        $this->config = $config;
+        $this->session = $session;
     }
 
     public function index(): void
     {
         $this->app->render('welcome', [
-            'message' => 'You are gonna do great things!',
-            'env' => $this->config->env(),
-            'debug' => $this->config->isDebug(),
+            'is_authenticated' => is_int($this->session->get('user_id'))
+                && $this->session->get('user_id') > 0,
         ]);
     }
 }
