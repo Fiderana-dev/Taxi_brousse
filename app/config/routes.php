@@ -8,16 +8,15 @@
  */
 
 use App\Controller\HomeController;
+use App\Controller\ConnexionController;
+use App\Controller\InscriptionController;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
 $router->group('', function (Router $router) {
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/connexion', [ConnexionController::class, 'index']);
+    $router->post('/connexion', [ConnexionController::class, 'login']);
+    $router->get('/inscription', [InscriptionController::class, 'index']);
+    $router->post('/inscription', [InscriptionController::class, 'register']);
 }, [SecurityHeadersMiddleware::class]);
-
-Flight::route('/hello', function () {
-    echo 'Hello World!';
-});
-$router->get('/connexion', [App\Controller\ConnexionController::class, 'index']);
-$router->post('/connexion', [App\Controller\ConnexionController::class, 'login']);
-$router->get('/deconnexion', [App\Controller\DeconnexionController::class, 'index']);
