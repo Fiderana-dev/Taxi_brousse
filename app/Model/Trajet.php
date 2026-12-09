@@ -29,7 +29,6 @@ class Trajet extends ActiveRecord
     }
 
     /**
-<<<<<<< Updated upstream
      * Cities available as a departure, ordered by the number of routes they offer.
      *
      * @return array<int,string>
@@ -87,20 +86,6 @@ class Trajet extends ActiveRecord
 
         $stations = [];
         foreach ($rows as $row) {
-=======
-     * @return array<int,array{id:int,name:string}>
-     */
-    public function getStations(): array
-    {
-        $rows = $this->queryRows(
-            'SELECT id_gare_routier, libele
-             FROM gare_routier
-             ORDER BY libele COLLATE NOCASE, id_gare_routier'
-        );
-
-        $stations = [];
-        foreach ($rows as $row) {
->>>>>>> Stashed changes
             $stations[] = [
                 'id' => (int) $row['id_gare_routier'],
                 'name' => (string) $row['libele'],
@@ -283,13 +268,6 @@ class Trajet extends ActiveRecord
         return $rows;
     }
 
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-    private function stationName(string $label): string
-    {
-        return self::cityName($label);
-    }
-
     /** @return array<int,array<string,mixed>> */
     public function listWithDetails(): array
     {
@@ -424,8 +402,4 @@ class Trajet extends ActiveRecord
             throw $exception;
         }
     }
-=======
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
 }

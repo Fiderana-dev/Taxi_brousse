@@ -53,7 +53,7 @@ class PaiementModelTest extends TestCase
         );
         $this->db->exec(
             "INSERT INTO type_voiture
-                (id_type_voiture, libele, nombre_place_type_voiture)
+                (id_type_voiture, libele, nombre_place_voiture)
              VALUES (1, 'Minibus', 2)"
         );
         $this->db->exec(

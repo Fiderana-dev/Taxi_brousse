@@ -28,9 +28,16 @@ $router->group('', function (Router $router) {
     $router->post('/inscription', [InscriptionController::class, 'register']);
     $router->get('/reservation', [ReservationController::class, 'index']);
     $router->post('/reservation/places', [ReservationController::class, 'selectSeats']);
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
     $router->get('/destinations', [DestinationController::class, 'index']);
+    $router->get('/paiement', [PaiementController::class, 'index']);
+    $router->post('/paiement', [PaiementController::class, 'submit']);
+    $router->get('/admin/connexion', [AdminController::class, 'loginPage']);
+    $router->post('/admin/connexion', [AdminController::class, 'login']);
+    $router->post('/admin/deconnexion', [AdminController::class, 'logout']);
+    $router->get('/admin/paiements', [AdminController::class, 'payments']);
+    $router->post('/admin/paiements/valider', [AdminController::class, 'validatePayment']);
+    $router->post('/admin/paiements/refuser', [AdminController::class, 'refusePayment']);
+    $router->post('/admin/paiements/rembourser', [AdminController::class, 'refundPayment']);
 }, [SecurityHeadersMiddleware::class]);
 
 $router->group('/admin', function (Router $router) {
@@ -50,21 +57,3 @@ $router->group('/admin', function (Router $router) {
     $router->post('/types/{id}/modifier', [TypeVoitureController::class, 'update']);
     $router->post('/types/{id}/supprimer', [TypeVoitureController::class, 'destroy']);
 }, [AdminAuthMiddleware::class, SecurityHeadersMiddleware::class]);
-=======
-=======
->>>>>>> Stashed changes
-    $router->get('/paiement', [PaiementController::class, 'index']);
-    $router->post('/paiement', [PaiementController::class, 'submit']);
-    $router->get('/admin/connexion', [AdminController::class, 'loginPage']);
-    $router->post('/admin/connexion', [AdminController::class, 'login']);
-    $router->post('/admin/deconnexion', [AdminController::class, 'logout']);
-    $router->get('/admin/paiements', [AdminController::class, 'payments']);
-    $router->post('/admin/paiements/valider', [AdminController::class, 'validatePayment']);
-    $router->post('/admin/paiements/refuser', [AdminController::class, 'refusePayment']);
-    $router->post('/admin/paiements/rembourser', [AdminController::class, 'refundPayment']);
-<<<<<<< Updated upstream
-}, [SecurityHeadersMiddleware::class]);
->>>>>>> Stashed changes
-=======
-}, [SecurityHeadersMiddleware::class]);
->>>>>>> Stashed changes
