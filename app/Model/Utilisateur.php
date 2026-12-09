@@ -39,6 +39,18 @@ class Utilisateur extends ActiveRecord
         return $user->isHydrated() ? $user : null;
     }
 
+    public function isActiveId(int $userId): bool
+    {
+        if ($userId < 1) {
+            return false;
+        }
+
+        $this->eq('id_utilisateur', $userId);
+        $this->eq('status_utilisateur', 1);
+
+        return $this->first()->isHydrated();
+    }
+
     public function verifyPassword(string $password): bool
     {
         if (!$this->isHydrated()) {
