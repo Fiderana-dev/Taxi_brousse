@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 class DatabaseFactoryTest extends TestCase
 {
-    public function ConnectionTaxiBrousseDatabase(): void
+    public function testConnectionTaxiBrousseDatabaseEnablesForeignKeys(): void
     {
         /** @var array<string,mixed> $values */
         $values = require __DIR__ . '/../../app/config/config.php';
@@ -24,6 +24,9 @@ class DatabaseFactoryTest extends TestCase
         $db = DatabaseFactory::create($config);
 
         $this->assertInstanceOf(SimplePdo::class, $db);
+        $foreignKeys = $db->query('PRAGMA foreign_keys');
+        $this->assertNotFalse($foreignKeys);
+        $this->assertSame(1, (int) $foreignKeys->fetchColumn());
         $this->assertSame(
             'utilisateur',
             $db->fetchField("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'utilisateur'")

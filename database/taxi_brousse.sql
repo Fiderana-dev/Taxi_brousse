@@ -24,8 +24,7 @@ CREATE TABLE admin (
 CREATE TABLE type_voiture (
     id_type_voiture INTEGER PRIMARY KEY AUTOINCREMENT,
     libele VARCHAR(100),
-    nombre_place_voiture INTEGER NOT NULL,
-
+    nombre_place_type_voiture INTEGER NOT NULL CHECK(nombre_place_type_voiture > 0)
 );
 
 -- TABLE VOITURE
@@ -71,7 +70,7 @@ ON trajet (
 CREATE TABLE frais_trajet (
     id_frais_trajet INTEGER PRIMARY KEY AUTOINCREMENT,
     id_trajet INTEGER NOT NULL,
-    frais_trajet NUMERIC NOT NULL,
+    frais_trajet NUMERIC NOT NULL CHECK(frais_trajet >= 0),
     date_frais DATE DEFAULT CURRENT_DATE,
 
     FOREIGN KEY (id_trajet)
@@ -99,9 +98,11 @@ CREATE TABLE reservation (
     id_utilisateur INTEGER NOT NULL,
     id_depart INTEGER NOT NULL,
     date_reservation DATETIME DEFAULT CURRENT_TIMESTAMP,
-    nombre_place_reservation INTEGER NOT NULL,
-    montant_reservation NUMERIC NOT NULL,
-    statut_reservation VARCHAR(30) DEFAULT 'en attente',
+    nombre_place_reservation INTEGER NOT NULL CHECK(nombre_place_reservation > 0),
+    montant_reservation NUMERIC NOT NULL CHECK(montant_reservation >= 0),
+    statut_reservation VARCHAR(30) NOT NULL DEFAULT 'en attente'
+        CHECK(statut_reservation IN ('en attente', 'confirmée', 'annulée', 'expirée')),
+    expires_at TEXT,
 
     FOREIGN KEY (id_utilisateur)
         REFERENCES utilisateur(id_utilisateur),
@@ -114,30 +115,35 @@ CREATE TABLE reservation (
 CREATE TABLE paiement (
     id_paiement INTEGER PRIMARY KEY AUTOINCREMENT,
     id_reservation INTEGER NOT NULL,
-    montant_paiement NUMERIC NOT NULL,
+    montant_paiement NUMERIC NOT NULL CHECK(montant_paiement >= 0),
     date_paiement DATETIME DEFAULT CURRENT_TIMESTAMP,
     mode_paiement VARCHAR(30),
-    statut_paiement VARCHAR(30) DEFAULT 'en attente',
+    statut_paiement VARCHAR(30) NOT NULL DEFAULT 'en attente'
+        CHECK(statut_paiement IN ('en attente', 'confirmé', 'échoué', 'annulé', 'remboursé')),
 
     FOREIGN KEY (id_reservation)
         REFERENCES reservation(id_reservation)
 );
 
 CREATE TABLE place_voiture (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_place_voiture INTEGER PRIMARY KEY AUTOINCREMENT,
     id_voiture INTEGER NOT NULL,
-    numero_place INTEGER NOT NULL,
-    FOREIGN KEY (id_voiture) REFERENCES voiture(id)
+    numero_place INTEGER NOT NULL CHECK(numero_place > 0),
+
+    FOREIGN KEY (id_voiture)
+        REFERENCES voiture(id_voiture),
+
+    UNIQUE (id_voiture, numero_place)
 );
 
 CREATE TABLE detail_reservation (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_detail_reservation INTEGER PRIMARY KEY AUTOINCREMENT,
     id_reservation INTEGER NOT NULL,
     id_place_voiture INTEGER NOT NULL,
-    prix REAL NOT NULL,
+    prix NUMERIC NOT NULL CHECK(prix >= 0),
 
     FOREIGN KEY (id_reservation)
-        REFERENCES reservation(id),
+        REFERENCES reservation(id_reservation),
 
     FOREIGN KEY (id_place_voiture)
         REFERENCES place_voiture(id_place_voiture),

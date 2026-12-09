@@ -7,6 +7,7 @@ namespace App\Utils;
 use flight\database\SimplePdo;
 use InvalidArgumentException;
 use PDO;
+use RuntimeException;
 
 /**
  * Builds a SimplePdo connection from Config.
@@ -27,6 +28,7 @@ final class DatabaseFactory
      * Create a SimplePdo instance from config.
      *
      * @throws InvalidArgumentException When driver is empty or unsupported
+     * @throws RuntimeException When SQLite foreign key enforcement cannot be enabled
      */
     public static function create(Config $config): SimplePdo
     {
@@ -48,12 +50,22 @@ final class DatabaseFactory
             PDO::ATTR_EMULATE_PREPARES => false,
         ];
 
-        return new SimplePdo(
+        $connection = new SimplePdo(
             $dsn,
             $user !== null && $user !== '' ? (string) $user : null,
             $password !== null ? (string) $password : null,
             $options
         );
+
+        if ($driver === 'sqlite') {
+            $connection->exec('PRAGMA foreign_keys = ON');
+            $statement = $connection->query('PRAGMA foreign_keys');
+            if ($statement === false || (int) $statement->fetchColumn() !== 1) {
+                throw new RuntimeException('Unable to enable SQLite foreign key enforcement.');
+            }
+        }
+
+        return $connection;
     }
 
     private static function buildDsn(Config $config, string $driver): string
