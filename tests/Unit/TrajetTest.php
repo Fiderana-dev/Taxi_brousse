@@ -72,4 +72,19 @@ class TrajetTest extends TestCase
         );
         $this->assertSame([], $this->model->getStationPairs('Analamanga', 'Diana'));
     }
+
+    public function testDepartureCitiesAreOrderedByNumberOfRoutes(): void
+    {
+        $this->assertSame(['Antananarivo', 'Toamasina'], $this->model->departureCities());
+    }
+
+    public function testStationLabelsAreSplitIntoCityAndRegion(): void
+    {
+        $label = 'Gare routière Antananarivo - Analamanga';
+
+        $this->assertSame('Antananarivo', Trajet::cityName($label));
+        $this->assertSame('Analamanga', Trajet::regionName($label));
+        $this->assertSame('Antananarivo', Trajet::cityName('Antananarivo'));
+        $this->assertSame('', Trajet::regionName('Antananarivo'));
+    }
 }

@@ -42,8 +42,8 @@
 | -- | ---------------------------------------------- | -------- | ----------- |
 | 1  | Produits et catégories                        | terminer | 08-12-2026  |
 | 2  | Commandes et lignes de commande                | terminer | 08-12-2026  |
-| 3  | Tri, recherche et filtres                      | À faire | 08-12-2026  |
-| 4  | Formulaires complets                           | À faire | 09-12-2026  |
+| 3  | Tri, recherche et filtres                      |terminé| 08-12-2026  |
+| 4  | Formulaires complets                           |terminé| 09-12-2026  |
 | 5  | Suppression logique et suppression définitive | À faire | 09-12-2026  |
 | 6  | Tableau de bord                                | À faire | …          |
 | 7  | Profil et paramètres                          | À faire | 09-12-2026  |

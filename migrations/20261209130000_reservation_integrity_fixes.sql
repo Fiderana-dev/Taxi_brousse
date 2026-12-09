@@ -10,7 +10,7 @@ WITH RECURSIVE seat_numbers(numero_place) AS (
     SELECT numero_place + 1
     FROM seat_numbers
     WHERE numero_place < (
-        SELECT COALESCE(MAX(nombre_place_type_voiture), 0)
+        SELECT COALESCE(MAX(nombre_place_voiture), 0)
         FROM type_voiture
     )
 )
@@ -18,7 +18,7 @@ INSERT INTO place_voiture (id_voiture, numero_place)
 SELECT v.id_voiture, seat_numbers.numero_place
 FROM voiture v
 JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
-JOIN seat_numbers ON seat_numbers.numero_place <= tv.nombre_place_type_voiture
+JOIN seat_numbers ON seat_numbers.numero_place <= tv.nombre_place_voiture
 WHERE NOT EXISTS (
     SELECT 1
     FROM place_voiture p
@@ -28,19 +28,19 @@ WHERE NOT EXISTS (
 
 CREATE TRIGGER IF NOT EXISTS validate_vehicle_capacity_insert
 BEFORE INSERT ON type_voiture
-WHEN NEW.nombre_place_type_voiture IS NULL OR NEW.nombre_place_type_voiture < 1
+WHEN NEW.nombre_place_voiture IS NULL OR NEW.nombre_place_voiture < 1
 BEGIN SELECT RAISE(ABORT, 'invalid_vehicle_capacity'); END;
 
 CREATE TRIGGER IF NOT EXISTS validate_vehicle_capacity_update
-BEFORE UPDATE OF nombre_place_type_voiture ON type_voiture
-WHEN NEW.nombre_place_type_voiture IS NULL
-  OR NEW.nombre_place_type_voiture < 1
+BEFORE UPDATE OF nombre_place_voiture ON type_voiture
+WHEN NEW.nombre_place_voiture IS NULL
+  OR NEW.nombre_place_voiture < 1
   OR EXISTS (
       SELECT 1
       FROM voiture v
       JOIN place_voiture p ON p.id_voiture = v.id_voiture
       WHERE v.id_type_voiture = NEW.id_type_voiture
-        AND p.numero_place > NEW.nombre_place_type_voiture
+        AND p.numero_place > NEW.nombre_place_voiture
   )
 BEGIN SELECT RAISE(ABORT, 'invalid_vehicle_capacity'); END;
 
@@ -51,7 +51,7 @@ WHEN NOT EXISTS (
     FROM voiture v
     JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
     WHERE v.id_voiture = NEW.id_voiture
-      AND NEW.numero_place BETWEEN 1 AND tv.nombre_place_type_voiture
+      AND NEW.numero_place BETWEEN 1 AND tv.nombre_place_voiture
 )
 BEGIN SELECT RAISE(ABORT, 'invalid_vehicle_seat'); END;
 
@@ -62,7 +62,7 @@ WHEN NOT EXISTS (
     FROM voiture v
     JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
     WHERE v.id_voiture = NEW.id_voiture
-      AND NEW.numero_place BETWEEN 1 AND tv.nombre_place_type_voiture
+      AND NEW.numero_place BETWEEN 1 AND tv.nombre_place_voiture
 )
 BEGIN SELECT RAISE(ABORT, 'invalid_vehicle_seat'); END;
 

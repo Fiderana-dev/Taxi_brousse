@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b86ad"/>
+      <stop offset="1" stop-color="#c3d7e4"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b7480"/>
+      <stop offset="1" stop-color="#3b444f"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+  <g fill="#7c94a9">
+    <rect x="20" y="140" width="70" height="130"/>
+    <rect x="100" y="100" width="60" height="170"/>
+    <rect x="170" y="160" width="80" height="110"/>
+    <rect x="262" y="120" width="55" height="150"/>
+    <rect x="328" y="82" width="70" height="188"/>
+    <rect x="410" y="150" width="58" height="120"/>
+  </g>
+  <g fill="#dceaf2" opacity="0.75">
+    <path d="M112 118 h10 v12 h-10z M132 118 h10 v12 h-10z M112 142 h10 v12 h-10z M132 142 h10 v12 h-10z M132 166 h10 v12 h-10z"/>
+    <path d="M340 100 h12 v14 h-12z M362 100 h12 v14 h-12z M340 128 h12 v14 h-12z M362 128 h12 v14 h-12z M340 156 h12 v14 h-12z"/>
+    <path d="M274 138 h10 v12 h-10z M292 138 h10 v12 h-10z M274 164 h10 v12 h-10z"/>
+  </g>
+  <path d="M0 268 L480 268 L480 360 L0 360Z" fill="url(#road)"/>
+  <path d="M232 280 L248 280 L256 300 L224 300Z M222 316 L258 316 L268 344 L212 344Z" fill="#e8e2c8"/>
+  <g fill="#2f7a4b">
+    <circle cx="48" cy="278" r="16"/>
+    <circle cx="74" cy="280" r="13"/>
+    <circle cx="430" cy="278" r="16"/>
+  </g>
+</svg>

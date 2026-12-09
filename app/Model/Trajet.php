@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Model;
 
 use flight\ActiveRecord;
+use flight\database\SimplePdo;
 use LogicException;
+use PDOException;
 
 /**
  * @property int $id_trajet
@@ -13,6 +15,7 @@ use LogicException;
 class Trajet extends ActiveRecord
 {
     protected string $primaryKey = 'id_trajet';
+    private SimplePdo $db;
 
     /**
      * @param mixed $databaseConnection
@@ -20,6 +23,54 @@ class Trajet extends ActiveRecord
     public function __construct($databaseConnection)
     {
         parent::__construct($databaseConnection, 'trajet');
+        if ($databaseConnection instanceof SimplePdo) {
+            $this->db = $databaseConnection;
+        }
+    }
+
+    /**
+     * Cities available as a departure, ordered by the number of routes they offer.
+     *
+     * @return array<int,string>
+     */
+    public function departureCities(): array
+    {
+        $rows = $this->db->runQuery(
+            'SELECT gd.libele AS label
+             FROM trajet t
+             JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
+             GROUP BY gd.id_gare_routier, gd.libele
+             ORDER BY COUNT(*) DESC, gd.libele COLLATE NOCASE'
+        )->fetchAll();
+
+        $cities = [];
+        foreach ($rows as $row) {
+            $city = self::cityName((string) $row['label']);
+            if ($city !== '' && !in_array($city, $cities, true)) {
+                $cities[] = $city;
+            }
+        }
+
+        return $cities;
+    }
+
+    /** City part of a station label, e.g. "Gare routière Antananarivo - Analamanga" → "Antananarivo". */
+    public static function cityName(string $label): string
+    {
+        $prefix = 'Gare routière ';
+        if (strpos($label, $prefix) === 0) {
+            $label = substr($label, strlen($prefix));
+        }
+
+        $separator = strpos($label, ' - ');
+        return trim($separator === false ? $label : substr($label, 0, $separator));
+    }
+
+    /** Region part of a station label, e.g. "Gare routière Antananarivo - Analamanga" → "Analamanga". */
+    public static function regionName(string $label): string
+    {
+        $separator = strpos($label, ' - ');
+        return $separator === false ? '' : trim(substr($label, $separator + 3));
     }
 
     /**
@@ -132,12 +183,141 @@ class Trajet extends ActiveRecord
 
     private function stationName(string $label): string
     {
-        $prefix = 'Gare routière ';
-        if (strpos($label, $prefix) === 0) {
-            $label = substr($label, strlen($prefix));
-        }
+        return self::cityName($label);
+    }
 
-        $separator = strpos($label, ' - ');
-        return trim($separator === false ? $label : substr($label, 0, $separator));
+    /** @return array<int,array<string,mixed>> */
+    public function listWithDetails(): array
+    {
+        return $this->db->runQuery(
+            'SELECT t.id_trajet, t.id_gare_routier_depart, t.id_gare_routier_destinateur,
+                    t.distance, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
+                    (SELECT ft.frais_trajet FROM frais_trajet ft
+                     WHERE ft.id_trajet = t.id_trajet
+                     ORDER BY ft.date_frais DESC, ft.id_frais_trajet DESC LIMIT 1) AS tarif_actuel,
+                    (SELECT COUNT(*) FROM depart_trajet d WHERE d.id_trajet = t.id_trajet) AS nombre_departs
+             FROM trajet t
+             JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
+             JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur
+             ORDER BY t.id_trajet'
+        )->fetchAll();
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function stations(): array
+    {
+        return $this->db->runQuery('SELECT id_gare_routier, libele FROM gare_routier ORDER BY libele')->fetchAll();
+    }
+
+    /** @return array<string,mixed>|null */
+    public function details(int $id): ?array
+    {
+        $row = $this->db->runQuery(
+            'SELECT t.id_trajet, t.id_gare_routier_depart, t.id_gare_routier_destinateur,
+                    t.distance, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
+                    (SELECT ft.frais_trajet FROM frais_trajet ft
+                     WHERE ft.id_trajet = t.id_trajet
+                     ORDER BY ft.date_frais DESC, ft.id_frais_trajet DESC LIMIT 1) AS tarif_actuel
+             FROM trajet t
+             JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
+             JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur
+             WHERE t.id_trajet = ?', [$id]
+        )->fetch();
+        return is_array($row) ? $row : null;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function fareHistory(int $id): array
+    {
+        return $this->db->runQuery(
+            'SELECT id_frais_trajet, frais_trajet, date_frais
+             FROM frais_trajet WHERE id_trajet = ?
+             ORDER BY date_frais DESC, id_frais_trajet DESC', [$id]
+        )->fetchAll();
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function departures(int $id): array
+    {
+        return $this->db->runQuery(
+            'SELECT d.id_depart, d.date_depart, d.statut_depart,
+                    v.num_voiture, tv.libele AS type_voiture, tv.nombre_place_voiture
+             FROM depart_trajet d
+             JOIN voiture v ON v.id_voiture = d.id_voiture
+             JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
+             WHERE d.id_trajet = ? ORDER BY d.date_depart DESC', [$id]
+        )->fetchAll();
+    }
+
+    public function routeExists(int $departureId, int $arrivalId, ?int $excludeId = null): bool
+    {
+        $sql = 'SELECT COUNT(*) AS total FROM trajet
+                WHERE (id_gare_routier_depart = ? AND id_gare_routier_destinateur = ?)
+                   OR (id_gare_routier_depart = ? AND id_gare_routier_destinateur = ?)';
+        $params = [$departureId, $arrivalId, $arrivalId, $departureId];
+        if ($excludeId !== null) {
+            $sql .= ' AND id_trajet <> ?';
+            $params[] = $excludeId;
+        }
+        $row = $this->db->runQuery($sql, $params)->fetch();
+        return is_array($row) && (int) $row['total'] > 0;
+    }
+
+    public function createRoute(int $departureId, int $arrivalId, int $distance, float $fare): int
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->runQuery('INSERT INTO trajet (id_gare_routier_depart, id_gare_routier_destinateur, distance) VALUES (?, ?, ?)', [$departureId, $arrivalId, $distance]);
+            $id = (int) $this->db->lastInsertId();
+            $this->db->runQuery('INSERT INTO frais_trajet (id_trajet, frais_trajet, date_frais) VALUES (?, ?, CURRENT_DATE)', [$id, $fare]);
+            $this->db->commit();
+            return $id;
+        } catch (PDOException $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function updateRoute(int $id, int $departureId, int $arrivalId, int $distance, ?float $fare): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->runQuery('UPDATE trajet SET id_gare_routier_depart = ?, id_gare_routier_destinateur = ?, distance = ? WHERE id_trajet = ?', [$departureId, $arrivalId, $distance, $id]);
+            if ($fare !== null) {
+                $this->db->runQuery('INSERT INTO frais_trajet (id_trajet, frais_trajet, date_frais) VALUES (?, ?, CURRENT_DATE)', [$id, $fare]);
+            }
+            $this->db->commit();
+            return true;
+        } catch (PDOException $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
+    /** @return array<string,int> */
+    public function deletionDependencies(int $id): array
+    {
+        $departures = $this->db->runQuery('SELECT COUNT(*) AS total FROM depart_trajet WHERE id_trajet = ?', [$id])->fetch();
+        $reservations = $this->db->runQuery('SELECT COUNT(*) AS total FROM reservation r JOIN depart_trajet d ON d.id_depart = r.id_depart WHERE d.id_trajet = ?', [$id])->fetch();
+        $payments = $this->db->runQuery('SELECT COUNT(*) AS total FROM paiement p JOIN reservation r ON r.id_reservation = p.id_reservation JOIN depart_trajet d ON d.id_depart = r.id_depart WHERE d.id_trajet = ?', [$id])->fetch();
+        return [
+            'departures' => is_array($departures) ? (int) $departures['total'] : 0,
+            'reservations' => is_array($reservations) ? (int) $reservations['total'] : 0,
+            'payments' => is_array($payments) ? (int) $payments['total'] : 0,
+        ];
+    }
+
+    public function deleteRoute(int $id): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->runQuery('DELETE FROM frais_trajet WHERE id_trajet = ?', [$id]);
+            $this->db->runQuery('DELETE FROM trajet WHERE id_trajet = ?', [$id]);
+            $this->db->commit();
+            return true;
+        } catch (PDOException $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
     }
 }

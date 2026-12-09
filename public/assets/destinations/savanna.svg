@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e59a63"/>
+      <stop offset="0.55" stop-color="#f2c98a"/>
+      <stop offset="1" stop-color="#f7dfae"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a98650"/>
+      <stop offset="1" stop-color="#6e5531"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+  <circle cx="330" cy="150" r="42" fill="#fff0c4" opacity="0.85"/>
+  <path d="M0 215 C110 195 200 225 300 205 C380 189 430 210 480 200 L480 360 L0 360Z" fill="#9a7c4c"/>
+  <path d="M0 265 C120 245 240 278 350 252 C420 236 455 258 480 250 L480 360 L0 360Z" fill="url(#land)"/>
+  <g fill="#4a3b25">
+    <rect x="98" y="170" width="20" height="110" rx="4"/>
+    <path d="M108 178 C70 150 40 160 30 130 C60 145 85 140 108 166Z"/>
+    <path d="M108 172 C145 145 178 154 190 124 C160 138 132 134 108 160Z"/>
+    <path d="M108 165 C90 130 100 100 118 92 C110 112 116 138 118 160Z"/>
+    <path d="M108 166 C130 132 122 104 104 96 C112 116 104 142 100 160Z"/>
+  </g>
+  <g fill="#5b472b">
+    <rect x="370" y="240" width="8" height="48"/>
+    <circle cx="374" cy="234" r="22"/>
+  </g>
+  <path d="M0 330 C130 315 270 340 480 318 L480 360 L0 360Z" fill="#5e492a" opacity="0.7"/>
+</svg>

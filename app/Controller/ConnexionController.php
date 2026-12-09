@@ -20,11 +20,15 @@ class ConnexionController
     /** @var Session */
     private $session;
 
+    /** @var SimplePdo */
+    private $db;
+
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
+        $this->db = $db;
     }
 
     public function index(): void
@@ -80,6 +84,22 @@ class ConnexionController
 
         $user = $this->utilisateur->findByEmail($email);
         if ($user === null || !$user->verifyPassword($password)) {
+            $admin = $this->db->runQuery(
+                'SELECT id_admin, nom_admin, email_admin, mdp_admin
+                 FROM admin WHERE lower(email_admin) = ? LIMIT 1',
+                [$email]
+            )->fetch();
+
+            if (is_array($admin) && is_string($admin['mdp_admin'])
+                && password_verify($password, (string) $admin['mdp_admin'])) {
+                $this->session->regenerate(true);
+                $this->session->set('user_id', (int) $admin['id_admin']);
+                $this->session->set('user_name', (string) $admin['nom_admin']);
+                $this->session->set('role', (int) $admin['id_admin'] === 2 ? 'gestionnaire' : 'admin');
+                $this->app->redirect('/admin/trajets');
+                return;
+            }
+
             $this->renderForm('Adresse e-mail ou mot de passe incorrect.', 401);
             return;
         }
@@ -87,6 +107,7 @@ class ConnexionController
         $this->session->regenerate(true);
         $this->session->set('user_id', (int) $user->id_utilisateur);
         $this->session->set('user_name', (string) $user->nom_utilisateur);
+        $this->session->set('role', 'user');
         $this->app->redirect('/');
     }
 

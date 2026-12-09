@@ -4,6 +4,8 @@ $title = isset($title) && is_string($title) ? $title : 'Taxi-Brousse';
 $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
 $csp_nonce = isset($csp_nonce) && is_string($csp_nonce) ? $csp_nonce : '';
 $is_authenticated = isset($is_authenticated) && $is_authenticated === true;
+$body_class = isset($body_class) && is_string($body_class) ? $body_class : '';
+$extra_head = isset($extra_head) && is_string($extra_head) ? $extra_head : '';
 $content = isset($content) && is_string($content) ? $content : '';
 $escape = static function (string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -59,18 +61,23 @@ $escape = static function (string $value): string {
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
         label { display: block; margin: 1rem 0 0.35rem; }
-        input, button {
+        input, select {
             font: inherit;
             padding: 0.6rem;
             border-radius: 4px;
             border: 1px solid var(--border);
         }
-        input { display: block; width: 100%; }
+        input, select { display: block; width: 100%; }
         button { margin-top: 1rem; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 0.65rem; }
+        .actions { display: flex; gap: 0.75rem; align-items: center; }
         [role="alert"] { color: #ff9a9a; }
+        [role="status"] { color: #90d5a5; }
     </style>
+    <?= $extra_head ?>
 </head>
-<body>
+<body<?= $body_class !== '' ? ' class="' . $escape($body_class) . '"' : '' ?>>
     <header>
         <div class="brand">Taxi-Brousse</div>
         <nav aria-label="Navigation principale">
@@ -80,7 +87,7 @@ $escape = static function (string $value): string {
             <?php else: ?>
                 <span class="disabled" aria-disabled="true">Réserver</span>
             <?php endif; ?>
-            <span class="disabled" aria-disabled="true">Destinations</span>
+            <a href="<?= $escape($base_url) ?>destinations">Destinations</a>
             <span class="disabled" aria-disabled="true">Offre</span>
             <?php if ($is_authenticated): ?>
                 <span class="profile-icon" role="img" aria-label="Profil" title="Profil">
@@ -89,6 +96,8 @@ $escape = static function (string $value): string {
                         <path d="M4 21a8 8 0 0 1 16 0"></path>
                     </svg>
                 </span>
+                <a href="<?= $escape($base_url) ?>admin/trajets">Admin trajets</a>
+                <a href="<?= $escape($base_url) ?>admin/types">Admin types</a>
             <?php else: ?>
                 <a href="<?= $escape($base_url) ?>connexion">Se connecter</a>
             <?php endif; ?>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fa9cf"/>
+      <stop offset="1" stop-color="#d7e5ef"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6c7480"/>
+      <stop offset="1" stop-color="#3f4752"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+  <path d="M0 210 L480 210 L480 360 L0 360Z" fill="url(#ground)"/>
+  <g>
+    <rect x="40" y="120" width="220" height="95" fill="#e6ddd0"/>
+    <path d="M28 122 L150 78 L272 122Z" fill="#a8453f"/>
+    <rect x="62" y="150" width="34" height="46" fill="#7f4038"/>
+    <rect x="118" y="150" width="34" height="46" fill="#7f4038"/>
+    <rect x="174" y="150" width="34" height="46" fill="#7f4038"/>
+    <rect x="228" y="150" width="20" height="65" fill="#9a4b42"/>
+    <rect x="70" y="104" width="160" height="14" fill="#a8453f"/>
+  </g>
+  <rect x="20" y="205" width="280" height="10" fill="#8b929b"/>
+  <path d="M170 215 L120 360 L360 360 L310 215Z" fill="#5c646f"/>
+  <path d="M215 215 L175 360 M265 215 L305 360" stroke="#d9dde2" stroke-width="5" fill="none"/>
+  <g stroke="#3f4752" stroke-width="6">
+    <path d="M205 240 L275 240 M195 268 L285 268 M185 300 L295 300 M175 336 L305 336"/>
+  </g>
+  <rect x="330" y="160" width="110" height="55" fill="#d8cfc2"/>
+  <path d="M322 162 L385 132 L448 162Z" fill="#8d4039"/>
+  <g fill="#2f7a4b">
+    <circle cx="330" cy="218" r="15"/>
+    <circle cx="356" cy="220" r="13"/>
+    <circle cx="424" cy="218" r="14"/>
+  </g>
+</svg>

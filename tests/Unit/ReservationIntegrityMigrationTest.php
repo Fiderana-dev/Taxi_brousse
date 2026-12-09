@@ -40,7 +40,7 @@ class ReservationIntegrityMigrationTest extends TestCase
         );
         $this->db->exec(
             "INSERT INTO type_voiture
-                (id_type_voiture, libele, nombre_place_type_voiture)
+                (id_type_voiture, libele, nombre_place_voiture)
              VALUES (1, 'Type A', 2), (2, 'Type B', 2)"
         );
         $this->db->exec(

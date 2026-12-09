@@ -1,4 +1,3 @@
-
 PRAGMA foreign_keys = ON;
 
 -- TABLE UTILISATEUR
@@ -23,8 +22,8 @@ CREATE TABLE admin (
 -- TABLE TYPE VOITURE
 CREATE TABLE type_voiture (
     id_type_voiture INTEGER PRIMARY KEY AUTOINCREMENT,
-    libele VARCHAR(100),
-    nombre_place_type_voiture INTEGER NOT NULL CHECK(nombre_place_type_voiture > 0)
+    libele VARCHAR(100) NOT NULL,
+    nombre_place_voiture INTEGER NOT NULL
 );
 
 -- TABLE VOITURE
@@ -128,12 +127,8 @@ CREATE TABLE paiement (
 CREATE TABLE place_voiture (
     id_place_voiture INTEGER PRIMARY KEY AUTOINCREMENT,
     id_voiture INTEGER NOT NULL,
-    numero_place INTEGER NOT NULL CHECK(numero_place > 0),
-
-    FOREIGN KEY (id_voiture)
-        REFERENCES voiture(id_voiture),
-
-    UNIQUE (id_voiture, numero_place)
+    numero_place INTEGER NOT NULL,
+    FOREIGN KEY (id_voiture) REFERENCES voiture(id_voiture)
 );
 
 CREATE TABLE detail_reservation (

@@ -11,6 +11,10 @@ use App\Controller\HomeController;
 use App\Controller\ConnexionController;
 use App\Controller\InscriptionController;
 use App\Controller\ReservationController;
+use App\Controller\DestinationController;
+use App\Controller\TrajetController;
+use App\Controller\TypeVoitureController;
+use App\Middleware\AdminAuthMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -21,4 +25,23 @@ $router->group('', function (Router $router) {
     $router->get('/inscription', [InscriptionController::class, 'index']);
     $router->post('/inscription', [InscriptionController::class, 'register']);
     $router->get('/reservation', [ReservationController::class, 'index']);
+    $router->get('/destinations', [DestinationController::class, 'index']);
 }, [SecurityHeadersMiddleware::class]);
+
+$router->group('/admin', function (Router $router) {
+    $router->get('/trajets', [TrajetController::class, 'index']);
+    $router->get('/trajets/nouveau', [TrajetController::class, 'create']);
+    $router->post('/trajets', [TrajetController::class, 'store']);
+    $router->get('/trajets/{id}', [TrajetController::class, 'show']);
+    $router->get('/trajets/{id}/modifier', [TrajetController::class, 'edit']);
+    $router->post('/trajets/{id}/modifier', [TrajetController::class, 'update']);
+    $router->post('/trajets/{id}/supprimer', [TrajetController::class, 'destroy']);
+
+    $router->get('/types', [TypeVoitureController::class, 'index']);
+    $router->get('/types/nouveau', [TypeVoitureController::class, 'create']);
+    $router->post('/types', [TypeVoitureController::class, 'store']);
+    $router->get('/types/{id}', [TypeVoitureController::class, 'show']);
+    $router->get('/types/{id}/modifier', [TypeVoitureController::class, 'edit']);
+    $router->post('/types/{id}/modifier', [TypeVoitureController::class, 'update']);
+    $router->post('/types/{id}/supprimer', [TypeVoitureController::class, 'destroy']);
+}, [AdminAuthMiddleware::class, SecurityHeadersMiddleware::class]);
