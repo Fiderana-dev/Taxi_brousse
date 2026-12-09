@@ -107,11 +107,7 @@ $escape = static function (string $value): string {
         <div class="brand">Taxi-Brousse</div>
         <nav aria-label="Navigation principale">
             <a href="<?= $escape($base_url) ?>">Accueil</a>
-            <?php if ($is_authenticated): ?>
-                <a href="<?= $escape($base_url) ?>reservation">Réserver</a>
-            <?php else: ?>
-                <span class="disabled" aria-disabled="true">Réserver</span>
-            <?php endif; ?>
+            <a href="<?= $escape($base_url) ?>reservation">Réserver</a>
             <a href="<?= $escape($base_url) ?>destinations">Destinations</a>
             <span class="disabled" aria-disabled="true">Offre</span>
             <?php if ($is_authenticated): ?>
