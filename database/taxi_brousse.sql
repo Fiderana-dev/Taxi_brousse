@@ -122,3 +122,25 @@ CREATE TABLE paiement (
     FOREIGN KEY (id_reservation)
         REFERENCES reservation(id_reservation)
 );
+
+CREATE TABLE place_voiture (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_voiture INTEGER NOT NULL,
+    numero_place INTEGER NOT NULL,
+    FOREIGN KEY (id_voiture) REFERENCES voiture(id)
+);
+
+CREATE TABLE detail_reservation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_reservation INTEGER NOT NULL,
+    id_place_voiture INTEGER NOT NULL,
+    prix REAL NOT NULL,
+
+    FOREIGN KEY (id_reservation)
+        REFERENCES reservation(id),
+
+    FOREIGN KEY (id_place_voiture)
+        REFERENCES place_voiture(id_place_voiture),
+
+    UNIQUE (id_reservation, id_place_voiture)
+);
