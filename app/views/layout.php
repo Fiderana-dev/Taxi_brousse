@@ -59,15 +59,40 @@ $escape = static function (string $value): string {
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
         label { display: block; margin: 1rem 0 0.35rem; }
-        input, button {
+        input, button, select {
             font: inherit;
             padding: 0.6rem;
             border-radius: 4px;
             border: 1px solid var(--border);
         }
         input { display: block; width: 100%; }
+        input[type="radio"] { display: inline; width: auto; }
+        input[type="checkbox"] { display: inline; width: auto; }
         button { margin-top: 1rem; cursor: pointer; }
         [role="alert"] { color: #ff9a9a; }
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+            gap: 0.6rem;
+            margin: 1rem 0;
+        }
+        .seat-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.25rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.7rem;
+        }
+        .seat-available { cursor: pointer; }
+        .seat-unavailable { color: var(--muted); opacity: 0.65; }
+        .reservation-confirmation {
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
     </style>
 </head>
 <body>
