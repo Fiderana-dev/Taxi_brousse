@@ -25,6 +25,7 @@ $router->group('', function (Router $router) {
     $router->get('/inscription', [InscriptionController::class, 'index']);
     $router->post('/inscription', [InscriptionController::class, 'register']);
     $router->get('/reservation', [ReservationController::class, 'index']);
+    $router->post('/reservation/places', [ReservationController::class, 'selectSeats']);
     $router->get('/destinations', [DestinationController::class, 'index']);
 }, [SecurityHeadersMiddleware::class]);
 
