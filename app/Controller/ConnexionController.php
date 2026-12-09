@@ -105,6 +105,8 @@ class ConnexionController
         }
 
         $this->session->regenerate(true);
+        $this->session->delete('admin_id');
+        $this->session->delete('admin_name');
         $this->session->set('user_id', (int) $user->id_utilisateur);
         $this->session->set('user_name', (string) $user->nom_utilisateur);
         $this->session->set('role', 'user');

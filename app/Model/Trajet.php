@@ -74,90 +74,105 @@ class Trajet extends ActiveRecord
     }
 
     /**
-     * @return array<int,string>
+     * @return array<int,array{id:int,name:string}>
      */
-    public function getDepartureRegions(): array
+    public function getStations(): array
     {
         $rows = $this->queryRows(
-            "SELECT DISTINCT trim(substr(origin.libele, instr(origin.libele, ' - ') + 3)) AS region
-             FROM trajet route
-             JOIN gare_routier origin
-               ON origin.id_gare_routier = route.id_gare_routier_depart
-             WHERE instr(origin.libele, ' - ') > 0
-             ORDER BY region COLLATE NOCASE"
+            'SELECT id_gare_routier, libele
+             FROM gare_routier
+             ORDER BY libele COLLATE NOCASE, id_gare_routier'
         );
 
-        return array_values(array_map(
-            static function (array $row): string {
-                return (string) $row['region'];
-            },
-            $rows
-        ));
-    }
-
-    /**
-     * @return array<int,string>
-     */
-    public function getDestinationRegions(string $departureRegion): array
-    {
-        $rows = $this->queryRows(
-            "SELECT DISTINCT trim(substr(destination.libele, instr(destination.libele, ' - ') + 3))
-                 AS region
-             FROM trajet route
-             JOIN gare_routier origin
-               ON origin.id_gare_routier = route.id_gare_routier_depart
-             JOIN gare_routier destination
-               ON destination.id_gare_routier = route.id_gare_routier_destinateur
-             WHERE instr(origin.libele, ' - ') > 0
-               AND instr(destination.libele, ' - ') > 0
-               AND trim(substr(origin.libele, instr(origin.libele, ' - ') + 3)) = :departure_region
-             ORDER BY region COLLATE NOCASE",
-            ['departure_region' => $departureRegion]
-        );
-
-        return array_values(array_map(
-            static function (array $row): string {
-                return (string) $row['region'];
-            },
-            $rows
-        ));
-    }
-
-    /**
-     * @return array<int,array{id:int,departure_station:string,destination_station:string}>
-     */
-    public function getStationPairs(string $departureRegion, string $destinationRegion): array
-    {
-        $rows = $this->queryRows(
-            "SELECT route.id_trajet, origin.libele AS departure_label,
-                    destination.libele AS destination_label
-             FROM trajet route
-             JOIN gare_routier origin
-               ON origin.id_gare_routier = route.id_gare_routier_depart
-             JOIN gare_routier destination
-               ON destination.id_gare_routier = route.id_gare_routier_destinateur
-             WHERE instr(origin.libele, ' - ') > 0
-               AND instr(destination.libele, ' - ') > 0
-               AND trim(substr(origin.libele, instr(origin.libele, ' - ') + 3)) = :departure_region
-               AND trim(substr(destination.libele, instr(destination.libele, ' - ') + 3))
-                   = :destination_region
-             ORDER BY departure_label COLLATE NOCASE, destination_label COLLATE NOCASE",
-            [
-                'departure_region' => $departureRegion,
-                'destination_region' => $destinationRegion,
-            ]
-        );
-
-        $pairs = [];
+        $stations = [];
         foreach ($rows as $row) {
-            $pairs[] = [
-                'id' => (int) $row['id_trajet'],
-                'departure_station' => $this->stationName((string) $row['departure_label']),
-                'destination_station' => $this->stationName((string) $row['destination_label']),
+            $stations[] = [
+                'id' => (int) $row['id_gare_routier'],
+                'name' => (string) $row['libele'],
             ];
         }
 
-        return $pairs;
+        return $stations;
+    }
+
+    /**
+     * @return array<int,array{id:int,name:string}>
+     */
+    public function getDestinationStations(int $departureStationId): array
+    {
+        $rows = $this->queryRows(
+            'SELECT connected.id_gare_routier, connected.libele
+             FROM (
+                 SELECT destination.id_gare_routier, destination.libele
+                 FROM trajet route
+                 JOIN gare_routier destination
+                   ON destination.id_gare_routier = route.id_gare_routier_destinateur
+                 WHERE route.id_gare_routier_depart = :departure_forward
+                 UNION
+                 SELECT origin.id_gare_routier, origin.libele
+                 FROM trajet route
+                 JOIN gare_routier origin
+                   ON origin.id_gare_routier = route.id_gare_routier_depart
+                 WHERE route.id_gare_routier_destinateur = :departure_reverse
+             ) connected
+             WHERE connected.id_gare_routier <> :departure_exclude
+             ORDER BY connected.libele COLLATE NOCASE, connected.id_gare_routier',
+            [
+                'departure_forward' => $departureStationId,
+                'departure_reverse' => $departureStationId,
+                'departure_exclude' => $departureStationId,
+            ]
+        );
+
+        $stations = [];
+        foreach ($rows as $row) {
+            $stations[] = [
+                'id' => (int) $row['id_gare_routier'],
+                'name' => (string) $row['libele'],
+            ];
+        }
+
+        return $stations;
+    }
+
+    /**
+     * @return array{id:int,departure_station:string,destination_station:string}|null
+     */
+    public function getRouteBetweenStations(int $departureStationId, int $destinationStationId): ?array
+    {
+        $rows = $this->queryRows(
+            'SELECT route.id_trajet, departure_station.libele AS departure_label,
+                    destination_station.libele AS destination_label
+             FROM trajet route
+             JOIN gare_routier departure_station
+               ON departure_station.id_gare_routier = :departure_station
+             JOIN gare_routier destination_station
+               ON destination_station.id_gare_routier = :destination_station
+             WHERE (
+                   route.id_gare_routier_depart = departure_station.id_gare_routier
+                   AND route.id_gare_routier_destinateur = destination_station.id_gare_routier
+               )
+                OR (
+                   route.id_gare_routier_depart = destination_station.id_gare_routier
+                   AND route.id_gare_routier_destinateur = departure_station.id_gare_routier
+               )
+             ORDER BY route.id_trajet
+             LIMIT 1',
+            [
+                'departure_station' => $departureStationId,
+                'destination_station' => $destinationStationId,
+            ]
+        );
+
+        if ($rows === []) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $rows[0]['id_trajet'],
+            'departure_station' => (string) $rows[0]['departure_label'],
+            'destination_station' => (string) $rows[0]['destination_label'],
+        ];
     }
 
     /**
@@ -253,6 +268,7 @@ class Trajet extends ActiveRecord
         return $rows;
     }
 
+<<<<<<< Updated upstream
     private function stationName(string $label): string
     {
         return self::cityName($label);
@@ -392,4 +408,6 @@ class Trajet extends ActiveRecord
             throw $exception;
         }
     }
+=======
+>>>>>>> Stashed changes
 }

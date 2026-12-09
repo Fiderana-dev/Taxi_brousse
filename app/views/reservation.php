@@ -5,17 +5,16 @@ $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
 $escape = static function (string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
-$regions = isset($regions) && is_array($regions) ? $regions : [];
-$destination_regions = isset($destination_regions) && is_array($destination_regions)
-    ? $destination_regions
+$stations = isset($stations) && is_array($stations) ? $stations : [];
+$departure_station_id = isset($departure_station_id) && is_int($departure_station_id)
+    ? $departure_station_id
+    : 0;
+$destination_stations = isset($destination_stations) && is_array($destination_stations)
+    ? $destination_stations
     : [];
-$departure_region = isset($departure_region) && is_string($departure_region)
-    ? $departure_region
-    : '';
-$destination_region = isset($destination_region) && is_string($destination_region)
-    ? $destination_region
-    : '';
-$station_pairs = isset($station_pairs) && is_array($station_pairs) ? $station_pairs : [];
+$destination_station_id = isset($destination_station_id) && is_int($destination_station_id)
+    ? $destination_station_id
+    : 0;
 $route_id = isset($route_id) && is_int($route_id) ? $route_id : 0;
 $selected_route = isset($selected_route) && is_array($selected_route) ? $selected_route : null;
 $available_dates = isset($available_dates) && is_array($available_dates) ? $available_dates : [];
@@ -37,7 +36,7 @@ ob_start();
 ?>
 <section class="card" aria-labelledby="reservation-title">
     <h1 id="reservation-title">Choisir un trajet</h1>
-    <p>Sélectionnez une région de départ, puis une province de destination.</p>
+    <p>Choisissez une gare de départ, puis une gare accessible depuis celle-ci.</p>
 
     <?php if ($error !== ''): ?>
         <p role="alert"><?= $escape($error) ?></p>
@@ -56,100 +55,75 @@ ob_start();
                 <?php endforeach; ?>
             </p>
             <p>Montant total : <?= $escape(number_format((float) $reservation_confirmation['total'], 2, ',', ' ')) ?></p>
-            <p>Ces places sont bloquées jusqu’au <?= $escape((string) $reservation_confirmation['expires_at']) ?>.</p>
-            <p>Le paiement n’est pas encore activé.</p>
+            <?php if ($reservation_confirmation['status'] === 'en attente'): ?>
+                <p>Les places sont bloquées jusqu’au <?= $escape((string) $reservation_confirmation['expires_at']) ?>.</p>
+                <p>La réservation sera confirmée après vérification du paiement.</p>
+                <p>
+                    <a href="<?= $escape($base_url) ?>paiement?reservation_id=<?= (int) $reservation_confirmation['id'] ?>">
+                        Continuer vers le paiement
+                    </a>
+                </p>
+            <?php else: ?>
+                <p>Statut : <?= $escape((string) $reservation_confirmation['status']) ?>.</p>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 
-    <?php if ($regions === []): ?>
-        <p role="status">Aucune région de départ avec un trajet disponible n’a été trouvée.</p>
+    <?php if ($stations === []): ?>
+        <p role="status">Aucune gare routière n’a été trouvée.</p>
     <?php else: ?>
         <form method="get" action="<?= $escape($base_url) ?>reservation">
-            <label for="region">Région de départ</label>
-            <select id="region" name="region" required>
-                <option value="">Choisir une région</option>
-                <?php foreach ($regions as $region): ?>
-                    <?php if (is_string($region)): ?>
-                        <option value="<?= $escape($region) ?>"<?= $region === $departure_region ? ' selected' : '' ?>>
-                            <?= $escape($region) ?>
+            <label for="gare_depart_id">Gare routière de départ</label>
+            <select id="gare_depart_id" name="gare_depart_id" required>
+                <option value="">Choisir une gare de départ</option>
+                <?php foreach ($stations as $station): ?>
+                    <?php if (is_array($station) && isset($station['id'], $station['name'])): ?>
+                        <option value="<?= (int) $station['id'] ?>"<?= (int) $station['id'] === $departure_station_id ? ' selected' : '' ?>>
+                            <?= $escape((string) $station['name']) ?>
                         </option>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </select>
-            <button type="submit">Afficher les destinations</button>
+            <button type="submit">Afficher les gares accessibles</button>
         </form>
 
-        <?php if ($departure_region !== ''): ?>
-            <?php if ($destination_regions === []): ?>
-                <p role="status">Aucune destination n’est accessible depuis cette région.</p>
+        <?php if ($departure_station_id > 0): ?>
+            <?php if ($destination_stations === []): ?>
+                <p role="status">Aucune gare n’est accessible depuis la gare sélectionnée.</p>
             <?php else: ?>
                 <form method="get" action="<?= $escape($base_url) ?>reservation">
-                    <input type="hidden" name="region" value="<?= $escape($departure_region) ?>">
-                    <label for="destination_region">Province de destination</label>
-                    <select id="destination_region" name="destination_region" required>
-                        <option value="">Choisir une province</option>
-                        <?php foreach ($destination_regions as $region): ?>
-                            <?php if (is_string($region)): ?>
-                                <option value="<?= $escape($region) ?>"<?= $region === $destination_region ? ' selected' : '' ?>>
-                                    <?= $escape($region) ?>
+                    <input type="hidden" name="gare_depart_id" value="<?= $departure_station_id ?>">
+                    <label for="gare_destination_id">Gare routière de destination</label>
+                    <select id="gare_destination_id" name="gare_destination_id" required>
+                        <option value="">Choisir une gare de destination</option>
+                        <?php foreach ($destination_stations as $station): ?>
+                            <?php if (is_array($station) && isset($station['id'], $station['name'])): ?>
+                                <option value="<?= (int) $station['id'] ?>"<?= (int) $station['id'] === $destination_station_id ? ' selected' : '' ?>>
+                                    <?= $escape((string) $station['name']) ?>
                                 </option>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit">Afficher les gares</button>
+                    <button type="submit">Choisir ce trajet</button>
                 </form>
             <?php endif; ?>
         <?php endif; ?>
     <?php endif; ?>
 
-    <?php if ($destination_region !== '' && $station_pairs !== []): ?>
-        <h2>Gares desservies</h2>
-        <p>
-            Trajets de la région <?= $escape($departure_region) ?>
-            vers <?= $escape($destination_region) ?> :
-        </p>
-        <ul>
-            <?php foreach ($station_pairs as $pair): ?>
-                <?php if (
-                    is_array($pair)
-                    && isset($pair['id'])
-                    && is_int($pair['id'])
-                    && isset($pair['departure_station'], $pair['destination_station'])
-                    && is_string($pair['departure_station'])
-                    && is_string($pair['destination_station'])
-                ): ?>
-                    <li>
-                        <?= $escape($pair['departure_station']) ?>
-                        → <?= $escape($pair['destination_station']) ?>
-                        <?php if ($route_id === $pair['id']): ?>
-                            <strong>(trajet sélectionné)</strong>
-                        <?php else: ?>
-                            <form method="get" action="<?= $escape($base_url) ?>reservation">
-                                <input type="hidden" name="region" value="<?= $escape($departure_region) ?>">
-                                <input type="hidden" name="destination_region" value="<?= $escape($destination_region) ?>">
-                                <input type="hidden" name="trajet_id" value="<?= $pair['id'] ?>">
-                                <button type="submit">Choisir ce trajet</button>
-                            </form>
-                        <?php endif; ?>
-                    </li>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
-
     <?php if ($selected_route !== null): ?>
-        <h2>Date et heure de départ</h2>
+        <h2>Trajet sélectionné</h2>
         <p>
             <?= $escape((string) $selected_route['departure_station']) ?>
             → <?= $escape((string) $selected_route['destination_station']) ?>
         </p>
+        <h2>Date et heure de départ</h2>
 
         <?php if ($available_dates === []): ?>
             <p role="status">Aucun départ futur disponible pour ce trajet.</p>
         <?php else: ?>
             <form method="get" action="<?= $escape($base_url) ?>reservation">
-                <input type="hidden" name="region" value="<?= $escape($departure_region) ?>">
-                <input type="hidden" name="destination_region" value="<?= $escape($destination_region) ?>">
+                <input type="hidden" name="gare_depart_id" value="<?= $departure_station_id ?>">
+                <input type="hidden" name="gare_destination_id" value="<?= $destination_station_id ?>">
                 <input type="hidden" name="trajet_id" value="<?= $route_id ?>">
                 <label for="date_depart">Date de départ</label>
                 <select id="date_depart" name="date_depart" required>
@@ -178,8 +152,8 @@ ob_start();
                 </p>
             <?php else: ?>
                 <form method="get" action="<?= $escape($base_url) ?>reservation">
-                    <input type="hidden" name="region" value="<?= $escape($departure_region) ?>">
-                    <input type="hidden" name="destination_region" value="<?= $escape($destination_region) ?>">
+                    <input type="hidden" name="gare_depart_id" value="<?= $departure_station_id ?>">
+                    <input type="hidden" name="gare_destination_id" value="<?= $destination_station_id ?>">
                     <input type="hidden" name="trajet_id" value="<?= $route_id ?>">
                     <input type="hidden" name="date_depart" value="<?= $escape($departure_date) ?>">
                     <fieldset>
@@ -232,8 +206,8 @@ ob_start();
 
                 <form method="post" action="<?= $escape($base_url) ?>reservation/places">
                     <input type="hidden" name="csrf_token" value="<?= $escape($csrf_token) ?>">
-                    <input type="hidden" name="region" value="<?= $escape($departure_region) ?>">
-                    <input type="hidden" name="destination_region" value="<?= $escape($destination_region) ?>">
+                    <input type="hidden" name="gare_depart_id" value="<?= $departure_station_id ?>">
+                    <input type="hidden" name="gare_destination_id" value="<?= $destination_station_id ?>">
                     <input type="hidden" name="trajet_id" value="<?= $route_id ?>">
                     <input type="hidden" name="date_depart" value="<?= $escape($departure_date) ?>">
                     <input type="hidden" name="depart_id" value="<?= $departure_id ?>">

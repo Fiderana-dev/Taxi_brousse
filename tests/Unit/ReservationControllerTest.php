@@ -110,7 +110,8 @@ class ReservationControllerTest extends TestCase
         $this->db->exec(
             "INSERT INTO gare_routier (id_gare_routier, libele) VALUES
                 (1, 'Gare routière Antananarivo - Analamanga'),
-                (2, 'Gare routière Toamasina - Atsinanana')"
+                (2, 'Gare routière Toamasina - Atsinanana'),
+                (3, 'Gare routière Ambanja - Diana')"
         );
         $this->db->exec(
             'INSERT INTO trajet
@@ -155,24 +156,72 @@ class ReservationControllerTest extends TestCase
         $controller->index();
     }
 
-    public function testAuthenticatedUserSeesOnlyTheSelectedAvailableRoute(): void
+    public function testUnauthenticatedSeatSubmissionDoesNotCreateReservation(): void
+    {
+        $app = $this->createAppMock([], [
+            'csrf_token' => 'valid-token',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '2',
+            'trajet_id' => '1',
+            'date_depart' => '2026-12-10',
+            'depart_id' => '1',
+            'places' => ['1'],
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/connexion');
+
+        $controller = new ReservationController($app, $this->db, $this->session);
+        $controller->selectSeats();
+
+        $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM reservation')->fetchColumn());
+        $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM detail_reservation')->fetchColumn());
+    }
+
+    public function testAuthenticatedUserSeesDestinationsConnectedToTheSelectedStation(): void
     {
         $this->session->set('user_id', 1);
         $app = $this->createAppMock([
-            'region' => 'Analamanga',
-            'destination_region' => 'Atsinanana',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '2',
         ]);
         $app->expects($this->once())->method('render')->with(
             'reservation',
             $this->callback(static function (array $data): bool {
                 return $data['is_authenticated'] === true
-                    && $data['regions'] === ['Analamanga']
-                    && $data['destination_regions'] === ['Atsinanana']
-                    && $data['station_pairs'] === [[
-                        'id' => 1,
-                        'departure_station' => 'Antananarivo',
-                        'destination_station' => 'Toamasina',
+                    && $data['departure_station_id'] === 1
+                    && $data['destination_station_id'] === 2
+                    && $data['destination_stations'] === [[
+                        'id' => 2,
+                        'name' => 'Gare routière Toamasina - Atsinanana',
                     ]]
+                    && $data['selected_route'] === [
+                        'id' => 1,
+                        'departure_station' => 'Gare routière Antananarivo - Analamanga',
+                        'destination_station' => 'Gare routière Toamasina - Atsinanana',
+                    ]
+                    && $data['error'] === null;
+            })
+        );
+
+        $controller = new ReservationController($app, $this->db, $this->session);
+        $controller->index();
+    }
+
+    public function testReverseStationSelectionUsesTheSameBidirectionalRoute(): void
+    {
+        $this->session->set('user_id', 1);
+        $app = $this->createAppMock([
+            'gare_depart_id' => '2',
+            'gare_destination_id' => '1',
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'reservation',
+            $this->callback(static function (array $data): bool {
+                return $data['route_id'] === 1
+                    && $data['selected_route'] === [
+                        'id' => 1,
+                        'departure_station' => 'Gare routière Toamasina - Atsinanana',
+                        'destination_station' => 'Gare routière Antananarivo - Analamanga',
+                    ]
                     && $data['error'] === null;
             })
         );
@@ -186,9 +235,8 @@ class ReservationControllerTest extends TestCase
         $this->session->set('user_id', 1);
         $date = $this->queryString("SELECT date(datetime('now', '+1 day'))");
         $app = $this->createAppMock([
-            'region' => 'Analamanga',
-            'destination_region' => 'Atsinanana',
-            'trajet_id' => '1',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '2',
             'date_depart' => $date,
             'depart_id' => '1',
         ]);
@@ -212,8 +260,8 @@ class ReservationControllerTest extends TestCase
         $this->session->set('user_id', 1);
         $date = $this->queryString("SELECT date(datetime('now', '+1 day'))");
         $app = $this->createAppMock([
-            'region' => 'Analamanga',
-            'destination_region' => 'Atsinanana',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '2',
             'trajet_id' => '1',
             'date_depart' => $date,
             'depart_id' => '2',
@@ -239,8 +287,8 @@ class ReservationControllerTest extends TestCase
         $date = $this->queryString("SELECT date(datetime('now', '+1 day'))");
         $app = $this->createAppMock([], [
             'csrf_token' => 'valid-token',
-            'region' => 'Analamanga',
-            'destination_region' => 'Atsinanana',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '2',
             'trajet_id' => '1',
             'date_depart' => $date,
             'depart_id' => '1',
@@ -267,6 +315,14 @@ class ReservationControllerTest extends TestCase
             )->fetchColumn()
         );
         $this->assertSame(
+            1,
+            (int) $this->db->runQuery('SELECT id_utilisateur FROM reservation')->fetchColumn()
+        );
+        $this->assertSame(
+            'en attente',
+            $this->db->runQuery('SELECT statut_reservation FROM reservation')->fetchColumn()
+        );
+        $this->assertSame(
             0,
             (int) $this->db->runQuery('SELECT COUNT(*) FROM paiement')->fetchColumn()
         );
@@ -278,6 +334,8 @@ class ReservationControllerTest extends TestCase
         $this->session->set('seat_selection_csrf_token', 'expected-token');
         $app = $this->createAppMock([], [
             'csrf_token' => 'wrong-token',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '2',
             'trajet_id' => '1',
             'date_depart' => '2026-12-10',
             'depart_id' => '1',
@@ -286,6 +344,8 @@ class ReservationControllerTest extends TestCase
         $app->expects($this->once())->method('redirect')->with(
             $this->callback(static function (string $url): bool {
                 return strpos($url, 'date_depart=2026-12-10') !== false
+                    && strpos($url, 'gare_depart_id=1') !== false
+                    && strpos($url, 'gare_destination_id=2') !== false
                     && strpos($url, 'trajet_id=1') !== false
                     && strpos($url, 'depart_id=1') !== false;
             })
@@ -297,18 +357,22 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM reservation')->fetchColumn());
     }
 
-    public function testUnavailableDestinationIsRejected(): void
+    public function testDestinationNotConnectedToDepartureStationIsRejected(): void
     {
         $this->session->set('user_id', 1);
         $app = $this->createAppMock([
-            'region' => 'Analamanga',
-            'destination_region' => 'Diana',
+            'gare_depart_id' => '1',
+            'gare_destination_id' => '3',
         ]);
         $app->expects($this->once())->method('render')->with(
             'reservation',
             $this->callback(static function (array $data): bool {
-                return $data['destination_region'] === ''
-                    && $data['station_pairs'] === []
+                return $data['destination_station_id'] === 0
+                    && $data['destination_stations'] === [[
+                        'id' => 2,
+                        'name' => 'Gare routière Toamasina - Atsinanana',
+                    ]]
+                    && $data['selected_route'] === null
                     && is_string($data['error'])
                     && $data['error'] !== '';
             })

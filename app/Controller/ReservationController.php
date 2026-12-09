@@ -47,51 +47,63 @@ class ReservationController
             return;
         }
 
-        $regions = $this->trajet->getDepartureRegions();
+        $stations = $this->trajet->getStations();
+        $stationsById = [];
+        foreach ($stations as $station) {
+            $stationsById[$station['id']] = $station;
+        }
+
         $query = $this->app->request()->query;
-        $rawDepartureRegion = $query['region'] ?? null;
-        $rawDestinationRegion = $query['destination_region'] ?? null;
         $error = null;
 
-        $departureRegion = is_string($rawDepartureRegion) ? trim($rawDepartureRegion) : '';
-        if ($departureRegion !== '' && !in_array($departureRegion, $regions, true)) {
-            $departureRegion = '';
-            $error = 'La région de départ sélectionnée est invalide.';
+        $rawDepartureStationId = $query['gare_depart_id'] ?? null;
+        $parsedDepartureStationId = $this->parseOptionalId($rawDepartureStationId);
+        $departureStationId = $parsedDepartureStationId ?? 0;
+        if (
+            $parsedDepartureStationId === null
+            && $rawDepartureStationId !== null
+            && $rawDepartureStationId !== ''
+        ) {
+            $error = 'La gare de départ sélectionnée est invalide.';
         }
 
-        $destinationRegions = $departureRegion === ''
-            ? []
-            : $this->trajet->getDestinationRegions($departureRegion);
-        $destinationRegion = is_string($rawDestinationRegion)
-            ? trim($rawDestinationRegion)
-            : '';
-
-        if ($destinationRegion !== '' && !in_array($destinationRegion, $destinationRegions, true)) {
-            $destinationRegion = '';
-            $error = 'Aucun trajet disponible vers cette province depuis la région choisie.';
+        $departureStation = $stationsById[$departureStationId] ?? null;
+        if ($departureStationId > 0 && $departureStation === null) {
+            $departureStationId = 0;
+            $error = 'La gare de départ sélectionnée est invalide.';
         }
 
-        $stationPairs = $departureRegion !== '' && $destinationRegion !== ''
-            ? $this->trajet->getStationPairs($departureRegion, $destinationRegion)
+        $destinationStations = $departureStationId > 0
+            ? $this->trajet->getDestinationStations($departureStationId)
             : [];
-
-        $rawRouteId = $query['trajet_id'] ?? null;
-        $parsedRouteId = $this->parseOptionalId($rawRouteId);
-        $routeId = $parsedRouteId ?? 0;
-        if ($parsedRouteId === null && $rawRouteId !== null && $rawRouteId !== '') {
-            $error = 'Le trajet sélectionné est invalide.';
+        $rawDestinationStationId = $query['gare_destination_id'] ?? null;
+        $parsedDestinationStationId = $this->parseOptionalId($rawDestinationStationId);
+        $destinationStationId = $parsedDestinationStationId ?? 0;
+        if (
+            $parsedDestinationStationId === null
+            && $rawDestinationStationId !== null
+            && $rawDestinationStationId !== ''
+        ) {
+            $error = 'La gare de destination sélectionnée est invalide.';
         }
+
         $selectedRoute = null;
-        foreach ($stationPairs as $stationPair) {
-            if ($stationPair['id'] === $routeId) {
-                $selectedRoute = $stationPair;
-                break;
+        if ($destinationStationId > 0) {
+            foreach ($destinationStations as $destinationStation) {
+                if ($destinationStation['id'] === $destinationStationId) {
+                    $selectedRoute = $this->trajet->getRouteBetweenStations(
+                        $departureStationId,
+                        $destinationStationId
+                    );
+                    break;
+                }
             }
         }
-        if ($routeId > 0 && $selectedRoute === null) {
-            $error = 'Le trajet sélectionné ne correspond pas aux régions choisies.';
-            $routeId = 0;
+        if ($destinationStationId > 0 && $selectedRoute === null) {
+            $destinationStationId = 0;
+            $error = 'Aucun trajet disponible entre les gares sélectionnées.';
         }
+        $routeId = $selectedRoute['id'] ?? 0;
 
         $availableDates = $routeId > 0
             ? $this->trajet->getAvailableDepartureDates($routeId)
@@ -163,11 +175,10 @@ class ReservationController
 
         $this->app->render('reservation', [
             'is_authenticated' => true,
-            'regions' => $regions,
-            'destination_regions' => $destinationRegions,
-            'departure_region' => $departureRegion,
-            'destination_region' => $destinationRegion,
-            'station_pairs' => $stationPairs,
+            'stations' => $stations,
+            'departure_station_id' => $departureStationId,
+            'destination_stations' => $destinationStations,
+            'destination_station_id' => $destinationStationId,
             'route_id' => $routeId,
             'selected_route' => $selectedRoute,
             'available_dates' => $availableDates,
@@ -210,10 +221,17 @@ class ReservationController
 
         $routeId = $this->parseOptionalId($data['trajet_id'] ?? null);
         $departureId = $this->parseOptionalId($data['depart_id'] ?? null);
+        $departureStationId = $this->parseOptionalId($data['gare_depart_id'] ?? null);
+        $destinationStationId = $this->parseOptionalId($data['gare_destination_id'] ?? null);
+        $selectedRoute = $departureStationId !== null && $destinationStationId !== null
+            ? $this->trajet->getRouteBetweenStations($departureStationId, $destinationStationId)
+            : null;
         $date = $data['date_depart'] ?? null;
         $seatValues = $data['places'] ?? null;
         if (
             $routeId === null
+            || $selectedRoute === null
+            || $selectedRoute['id'] !== $routeId
             || $departureId === null
             || !is_string($date)
             || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1
@@ -276,13 +294,13 @@ class ReservationController
     {
         $query = [];
         if (is_array($data) || $data instanceof \ArrayAccess) {
-            foreach (['region', 'destination_region', 'date_depart'] as $key) {
+            foreach (['date_depart'] as $key) {
                 $value = $data[$key] ?? null;
                 if (is_string($value)) {
                     $query[$key] = $value;
                 }
             }
-            foreach (['trajet_id', 'depart_id'] as $key) {
+            foreach (['gare_depart_id', 'gare_destination_id', 'trajet_id', 'depart_id'] as $key) {
                 $id = $this->parseOptionalId($data[$key] ?? null);
                 if ($id !== null) {
                     $query[$key] = $id;

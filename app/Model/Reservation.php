@@ -170,12 +170,20 @@ class Reservation extends ActiveRecord
     }
 
     /**
-     * @return array{id:int,expires_at:string,seat_count:int,total:float,seats:array<int,int>}|null
+     * @return array{
+     *     id:int,
+     *     status:string,
+     *     expires_at:string,
+     *     seat_count:int,
+     *     total:float,
+     *     seats:array<int,int>
+     * }|null
      */
     public function getOwnedReservation(int $reservationId, int $userId): ?array
     {
         $row = $this->queryOne(
-            'SELECT id_reservation, expires_at, nombre_place_reservation, montant_reservation
+            'SELECT id_reservation, statut_reservation, expires_at,
+                    nombre_place_reservation, montant_reservation
              FROM reservation
              WHERE id_reservation = :reservation_id
                AND id_utilisateur = :user_id',
@@ -199,6 +207,7 @@ class Reservation extends ActiveRecord
 
         return [
             'id' => (int) $row['id_reservation'],
+            'status' => (string) $row['statut_reservation'],
             'expires_at' => (string) $row['expires_at'],
             'seat_count' => (int) $row['nombre_place_reservation'],
             'total' => (float) $row['montant_reservation'],

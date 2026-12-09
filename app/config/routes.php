@@ -10,6 +10,8 @@
 use App\Controller\HomeController;
 use App\Controller\ConnexionController;
 use App\Controller\InscriptionController;
+use App\Controller\AdminController;
+use App\Controller\PaiementController;
 use App\Controller\ReservationController;
 use App\Controller\DestinationController;
 use App\Controller\TrajetController;
@@ -26,6 +28,7 @@ $router->group('', function (Router $router) {
     $router->post('/inscription', [InscriptionController::class, 'register']);
     $router->get('/reservation', [ReservationController::class, 'index']);
     $router->post('/reservation/places', [ReservationController::class, 'selectSeats']);
+<<<<<<< Updated upstream
     $router->get('/destinations', [DestinationController::class, 'index']);
 }, [SecurityHeadersMiddleware::class]);
 
@@ -46,3 +49,15 @@ $router->group('/admin', function (Router $router) {
     $router->post('/types/{id}/modifier', [TypeVoitureController::class, 'update']);
     $router->post('/types/{id}/supprimer', [TypeVoitureController::class, 'destroy']);
 }, [AdminAuthMiddleware::class, SecurityHeadersMiddleware::class]);
+=======
+    $router->get('/paiement', [PaiementController::class, 'index']);
+    $router->post('/paiement', [PaiementController::class, 'submit']);
+    $router->get('/admin/connexion', [AdminController::class, 'loginPage']);
+    $router->post('/admin/connexion', [AdminController::class, 'login']);
+    $router->post('/admin/deconnexion', [AdminController::class, 'logout']);
+    $router->get('/admin/paiements', [AdminController::class, 'payments']);
+    $router->post('/admin/paiements/valider', [AdminController::class, 'validatePayment']);
+    $router->post('/admin/paiements/refuser', [AdminController::class, 'refusePayment']);
+    $router->post('/admin/paiements/rembourser', [AdminController::class, 'refundPayment']);
+}, [SecurityHeadersMiddleware::class]);
+>>>>>>> Stashed changes

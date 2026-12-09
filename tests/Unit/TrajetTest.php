@@ -64,7 +64,7 @@ class TrajetTest extends TestCase
         $this->db->exec(
             'INSERT INTO trajet
                 (id_trajet, id_gare_routier_depart, id_gare_routier_destinateur)
-             VALUES (1, 1, 2), (2, 1, 3), (3, 2, 1)'
+             VALUES (1, 1, 2), (2, 1, 3), (3, 2, 1), (4, 1, 1)'
         );
         $this->db->exec(
             "INSERT INTO type_voiture (id_type_voiture, libele) VALUES (1, 'Minibus')"
@@ -87,33 +87,42 @@ class TrajetTest extends TestCase
         $this->model = new Trajet($this->db);
     }
 
-    public function testListsOnlyRegionsAndDestinationsWithMatchingRoutes(): void
+    public function testListsStationsAndUniqueDestinationsAcrossBothRouteDirections(): void
     {
         $this->assertSame(
-            ['Analamanga', 'Atsinanana'],
-            $this->model->getDepartureRegions()
+            [
+                ['id' => 4, 'name' => 'Gare routière Ambanja - Diana'],
+                ['id' => 1, 'name' => 'Gare routière Antananarivo - Analamanga'],
+                ['id' => 3, 'name' => 'Gare routière Fianarantsoa - Haute Matsiatra'],
+                ['id' => 2, 'name' => 'Gare routière Toamasina - Atsinanana'],
+            ],
+            $this->model->getStations()
         );
         $this->assertSame(
-            ['Atsinanana', 'Haute Matsiatra'],
-            $this->model->getDestinationRegions('Analamanga')
+            [
+                ['id' => 3, 'name' => 'Gare routière Fianarantsoa - Haute Matsiatra'],
+                ['id' => 2, 'name' => 'Gare routière Toamasina - Atsinanana'],
+            ],
+            $this->model->getDestinationStations(1)
         );
-        $this->assertSame([], $this->model->getDestinationRegions('Diana'));
+        $this->assertSame(
+            [['id' => 1, 'name' => 'Gare routière Antananarivo - Analamanga']],
+            $this->model->getDestinationStations(2)
+        );
+        $this->assertSame([], $this->model->getDestinationStations(4));
     }
 
-    public function testReturnsOnlyStationPairsForSelectedRegions(): void
+    public function testFindsTheSameRouteInEitherDirectionWithSelectedStationLabels(): void
     {
         $this->assertSame(
-            [[
-                'id' => 2,
-                'departure_station' => 'Antananarivo',
-                'destination_station' => 'Fianarantsoa',
-            ]],
-            $this->model->getStationPairs('Analamanga', 'Haute Matsiatra')
+            [
+                'id' => 1,
+                'departure_station' => 'Gare routière Toamasina - Atsinanana',
+                'destination_station' => 'Gare routière Antananarivo - Analamanga',
+            ],
+            $this->model->getRouteBetweenStations(2, 1)
         );
-        $this->assertSame(
-            [],
-            $this->model->getStationPairs('Analamanga', 'Diana')
-        );
+        $this->assertNull($this->model->getRouteBetweenStations(1, 4));
     }
 
     public function testListsOnlyFutureScheduledDeparturesForSelectedRouteAndDate(): void

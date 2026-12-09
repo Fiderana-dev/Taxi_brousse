@@ -131,6 +131,13 @@ class ReservationModelTest extends TestCase
         );
 
         try {
+            $this->model->createPendingReservation(1, 1, 1, $date, [1, 1]);
+            $this->fail('A duplicate seat in the same submission must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('sélection des places', $exception->getMessage());
+        }
+
+        try {
             $this->model->createPendingReservation(1, 1, 1, $date, [$otherVehicleSeatId]);
             $this->fail('A seat from a different vehicle must not be accepted.');
         } catch (RuntimeException $exception) {
@@ -154,6 +161,32 @@ class ReservationModelTest extends TestCase
         }
 
         $this->assertSame(1, (int) $this->db->fetchField('SELECT COUNT(*) FROM reservation'));
+    }
+
+    public function testRollsBackReservationAndDetailsWhenASeatInsertFails(): void
+    {
+        $this->db->exec(
+            "CREATE TRIGGER reject_second_selected_seat
+             BEFORE INSERT ON detail_reservation
+             WHEN NEW.id_place_voiture = 2
+             BEGIN SELECT RAISE(ABORT, 'forced_detail_insert_failure'); END"
+        );
+
+        try {
+            $this->model->createPendingReservation(
+                1,
+                1,
+                1,
+                $this->queryString("SELECT date(datetime('now', '+1 day'))"),
+                [1, 2]
+            );
+            $this->fail('The detail insert error must abort the complete operation.');
+        } catch (PDOException $exception) {
+            $this->assertStringContainsString('forced_detail_insert_failure', $exception->getMessage());
+        }
+
+        $this->assertSame(0, (int) $this->db->fetchField('SELECT COUNT(*) FROM reservation'));
+        $this->assertSame(0, (int) $this->db->fetchField('SELECT COUNT(*) FROM detail_reservation'));
     }
 
     private function insertReservationWithSeat(

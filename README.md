@@ -54,6 +54,15 @@ composer start
 php runway migrate
 ```
 
+## Reservation payment flow
+
+1. Apply pending SQL migrations with `php runway migrate`.
+2. The customer opens the payment summary from a pending reservation, pays Orange Money outside the application, and submits the transaction reference.
+3. The payment remains `en attente`. An administrator signs in at `/admin/connexion`, checks the reference in the Orange Money merchant portal, then marks it `valide` or `refusé`.
+4. Only a valid payment confirms the reservation. A refused attempt can be retried while the reservation hold is active.
+
+Refunds must be completed manually with Orange Money before an administrator marks the payment `remboursé`. The reservation remains confirmed after this status change. Use existing hashed accounts from the `admin` table; the application does not create administrator accounts.
+
 ---
 
 ## Project structure
