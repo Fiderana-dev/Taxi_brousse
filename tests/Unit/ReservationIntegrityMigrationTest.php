@@ -105,6 +105,44 @@ class ReservationIntegrityMigrationTest extends TestCase
         }
     }
 
+    public function testDemoFareMigrationAddsOnlyMissingRoutePrices(): void
+    {
+        $this->db->exec('UPDATE trajet SET distance = 245 WHERE id_trajet = 1');
+        $this->db->exec(
+            "INSERT INTO frais_trajet (id_trajet, frais_trajet, date_frais)
+             VALUES (1, 1234, '2026-01-01')"
+        );
+        $this->db->exec(
+            "INSERT INTO gare_routier (id_gare_routier, libele) VALUES (3, 'Gare C')"
+        );
+        $this->db->exec(
+            'INSERT INTO trajet
+                (id_trajet, id_gare_routier_depart, id_gare_routier_destinateur, distance)
+             VALUES (2, 1, 3, 245)'
+        );
+
+        $migration = dirname(__DIR__, 2) . '/migrations/20261209153300_demo_route_fares.sql';
+        $this->applySqlFile($migration);
+        $this->applySqlFile($migration);
+
+        $this->assertSame(
+            1234.0,
+            (float) $this->db->fetchField(
+                'SELECT frais_trajet FROM frais_trajet WHERE id_trajet = 1'
+            )
+        );
+        $this->assertSame(
+            25000.0,
+            (float) $this->db->fetchField(
+                'SELECT frais_trajet FROM frais_trajet WHERE id_trajet = 2'
+            )
+        );
+        $this->assertSame(
+            2,
+            (int) $this->db->fetchField('SELECT COUNT(*) FROM frais_trajet')
+        );
+    }
+
     private function reserveSeat(int $departureId, int $seatId): ?string
     {
         $this->db->beginTransaction();

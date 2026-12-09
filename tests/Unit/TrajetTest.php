@@ -33,6 +33,28 @@ class TrajetTest extends TestCase
             )'
         );
         $this->db->exec(
+            'CREATE TABLE type_voiture (
+                id_type_voiture INTEGER PRIMARY KEY,
+                libele TEXT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE voiture (
+                id_voiture INTEGER PRIMARY KEY,
+                id_type_voiture INTEGER NOT NULL,
+                num_voiture TEXT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE depart_trajet (
+                id_depart INTEGER PRIMARY KEY,
+                id_trajet INTEGER NOT NULL,
+                id_voiture INTEGER NOT NULL,
+                date_depart TEXT NOT NULL,
+                statut_depart TEXT
+            )'
+        );
+        $this->db->exec(
             "INSERT INTO gare_routier (id_gare_routier, libele) VALUES
                 (1, 'Gare routière Antananarivo - Analamanga'),
                 (2, 'Gare routière Toamasina - Atsinanana'),
@@ -43,6 +65,23 @@ class TrajetTest extends TestCase
             'INSERT INTO trajet
                 (id_trajet, id_gare_routier_depart, id_gare_routier_destinateur)
              VALUES (1, 1, 2), (2, 1, 3), (3, 2, 1)'
+        );
+        $this->db->exec(
+            "INSERT INTO type_voiture (id_type_voiture, libele) VALUES (1, 'Minibus')"
+        );
+        $this->db->exec(
+            "INSERT INTO voiture (id_voiture, id_type_voiture, num_voiture)
+             VALUES (1, 1, 'TEST-001')"
+        );
+        $this->db->exec(
+            "INSERT INTO depart_trajet
+                (id_depart, id_trajet, id_voiture, date_depart, statut_depart)
+             VALUES
+                (1, 1, 1, datetime('now', '+1 day'), 'prevu'),
+                (2, 1, 1, datetime('now', '+1 day', '+1 hour'), 'annulé'),
+                (3, 1, 1, datetime('now', '+1 day', '+2 hours'), 'effectué'),
+                (4, 1, 1, datetime('now', '-1 day'), 'prevu'),
+                (5, 2, 1, datetime('now', '+1 day'), 'prevu')"
         );
 
         $this->model = new Trajet($this->db);
@@ -65,11 +104,50 @@ class TrajetTest extends TestCase
     {
         $this->assertSame(
             [[
+                'id' => 2,
                 'departure_station' => 'Antananarivo',
                 'destination_station' => 'Fianarantsoa',
             ]],
             $this->model->getStationPairs('Analamanga', 'Haute Matsiatra')
         );
-        $this->assertSame([], $this->model->getStationPairs('Analamanga', 'Diana'));
+        $this->assertSame(
+            [],
+            $this->model->getStationPairs('Analamanga', 'Diana')
+        );
+    }
+
+    public function testListsOnlyFutureScheduledDeparturesForSelectedRouteAndDate(): void
+    {
+        $availableDate = $this->queryString("SELECT date(datetime('now', '+1 day'))");
+        $availableTime = $this->queryString(
+            "SELECT strftime('%H:%M', datetime('now', '+1 day'))"
+        );
+
+        $this->assertSame(
+            [$availableDate],
+            $this->model->getAvailableDepartureDates(1)
+        );
+        $this->assertSame(
+            [[
+                'id' => 1,
+                'time' => $availableTime,
+                'status' => 'prevu',
+                'vehicle_number' => 'TEST-001',
+                'vehicle_type' => 'Minibus',
+            ]],
+            $this->model->getAvailableDepartures(1, $availableDate)
+        );
+        $this->assertSame([], $this->model->getAvailableDepartures(3, $availableDate));
+        $this->assertSame([], $this->model->getAvailableDepartures(1, 'not-a-date'));
+    }
+
+    private function queryString(string $sql): string
+    {
+        $statement = $this->db->query($sql);
+        $this->assertNotFalse($statement);
+        $value = $statement->fetchColumn();
+        $this->assertIsString($value);
+
+        return $value;
     }
 }
