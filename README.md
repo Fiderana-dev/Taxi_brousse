@@ -73,22 +73,32 @@ project-root/
 ├── AGENTS.md             # Root AI instructions (source of truth)
 ├── SECURITY.md           # Security policy (secrets, headers, reporting)
 ├── .env.example          # Documented env overlays (secrets / deploy)
-├── public/index.php      # Web entry only
 ├── app/
-│   ├── config/           # bootstrap, routes, services + AGENTS.md
-│   ├── Utils/            # Config, Env, DatabaseFactory + AGENTS.md
-│   ├── Controller/       # App\Controller\* + AGENTS.md
-│   ├── Middleware/       # App\Middleware\* + AGENTS.md
-│   ├── Model/            # App\Model\* + AGENTS.md
-│   ├── commands/         # Runway CLI + AGENTS.md
-│   ├── views/            # Twig + AGENTS.md
+│   ├── config/           # bootstrap, routes, services
+│   ├── Features/         # feature modules: controllers, models, middleware, views
+│   │   ├── Admin/
+│   │   ├── Authentication/
+│   │   ├── Destination/
+│   │   ├── Home/
+│   │   ├── Payment/
+│   │   ├── Reservation/
+│   │   ├── Shared/       # shared PHP layout
+│   │   ├── Trips/
+│   │   └── VehicleTypes/
+│   ├── Middleware/       # shared middleware
+│   ├── Utils/            # Config, Env, DatabaseFactory
+│   ├── commands/         # Runway CLI
 │   ├── cache/
 │   └── log/
 ├── migrations/           # SQL + AGENTS.md
-└── tests/                # PHPUnit + AGENTS.md
+├── public/
+│   ├── index.php         # Web entry only
+│   └── assets/           # browser assets grouped by feature
+├── tests/Unit/           # tests grouped by feature + Infrastructure/
+└── ...
 ```
 
-Namespaces are **`App\…`** (PascalCase folders: `Controller`, not `controllers`). Framework code stays **`flight\…`**.
+Each feature keeps its `Controller/`, `Model/`, and `Views/` together. For example, reservation code lives under `app/Features/Reservation/`; shared infrastructure stays under `app/Utils`, `app/Middleware`, and `app/config`. Namespaces follow the same folders, such as `App\Features\Reservation\Controller`. Framework code stays **`flight\…`**.
 
 ---
 

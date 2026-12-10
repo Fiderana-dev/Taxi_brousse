@@ -7,16 +7,16 @@
  * @var \flight\Engine $app
  */
 
-use App\Controller\HomeController;
-use App\Controller\ConnexionController;
-use App\Controller\InscriptionController;
-use App\Controller\AdminController;
-use App\Controller\PaiementController;
-use App\Controller\ReservationController;
-use App\Controller\DestinationController;
-use App\Controller\TrajetController;
-use App\Controller\TypeVoitureController;
-use App\Middleware\AdminAuthMiddleware;
+use App\Features\Home\Controller\HomeController;
+use App\Features\Authentication\Controller\ConnexionController;
+use App\Features\Authentication\Controller\InscriptionController;
+use App\Features\Admin\Controller\AdminController;
+use App\Features\Payment\Controller\PaiementController;
+use App\Features\Reservation\Controller\ReservationController;
+use App\Features\Destination\Controller\DestinationController;
+use App\Features\Trips\Controller\TrajetController;
+use App\Features\VehicleTypes\Controller\TypeVoitureController;
+use App\Features\Admin\Middleware\AdminAuthMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
