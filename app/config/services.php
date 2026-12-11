@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\Flash;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -60,12 +61,6 @@ if (DatabaseFactory::isEnabled($config)) {
     });
 }
 
-// Native Flight PHP views receive these shared, non-sensitive values.
-$app->view()->set([
-    'csp_nonce' => $nonce,
-    'base_url' => $config->baseUrl(),
-]);
-
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
 // ---------------------------------------------------------------------------
@@ -83,6 +78,28 @@ if (PHP_SAPI === 'cli') {
 }
 $session = new Session($sessionOptions);
 
+// Jeton CSRF du formulaire de déconnexion : valable pour toute la session,
+// régénéré à la déconnexion. Partagé avec le layout via les variables de vue.
+$logoutToken = $session->get('logout_csrf_token');
+if (!is_string($logoutToken) || $logoutToken === '') {
+    $logoutToken = bin2hex(random_bytes(32));
+    $session->set('logout_csrf_token', $logoutToken);
+}
+$userRole = $session->get('role');
+if (!is_string($userRole)) {
+    $userRole = '';
+}
+
+// Native Flight PHP views receive these shared, non-sensitive values.
+$app->view()->set([
+    'csp_nonce' => $nonce,
+    'base_url' => $config->baseUrl(),
+    'logout_csrf_token' => $logoutToken,
+    'user_role' => $userRole,
+]);
+
+$flash = new Flash($session);
+
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
@@ -93,6 +110,7 @@ $substitutions = [
     Engine::class => $app,
     Config::class => $config,
     Session::class => $session,
+    Flash::class => $flash,
 ];
 
 if ($db instanceof SimplePdo) {
@@ -106,6 +124,7 @@ $container = $container->addRule('*', [
 // Shared rules for classes resolved by name (belt + suspenders)
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+$container = $container->addRule(Flash::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
 }

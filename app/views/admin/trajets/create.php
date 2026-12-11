@@ -1,6 +1,7 @@
 <?php
 $title = 'Ajouter un trajet — Taxi-Brousse';
 $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
+$breadcrumbs = isset($breadcrumbs) && is_array($breadcrumbs) ? $breadcrumbs : [];
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $gares = isset($gares) && is_array($gares) ? $gares : [];
 $old = isset($old) && is_array($old) ? $old : [];

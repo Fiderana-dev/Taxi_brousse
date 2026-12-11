@@ -29,7 +29,8 @@ class TrajetTest extends TestCase
             'CREATE TABLE trajet (
                 id_trajet INTEGER PRIMARY KEY,
                 id_gare_routier_depart INTEGER NOT NULL,
-                id_gare_routier_destinateur INTEGER NOT NULL
+                id_gare_routier_destinateur INTEGER NOT NULL,
+                deleted_at TEXT
             )'
         );
         $this->db->exec(

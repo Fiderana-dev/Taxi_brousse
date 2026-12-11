@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\TypeVoiture;
+use App\Utils\Flash;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -14,20 +15,31 @@ class TypeVoitureController
     private Engine $app;
     private TypeVoiture $types;
     private Session $session;
+    private Flash $flashService;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Flash $flash = null)
     {
         $this->app = $app;
         $this->types = new TypeVoiture($db);
         $this->session = $session;
+        $this->flashService = $flash ?? new Flash($session);
     }
 
     public function index(): void
     {
+        $archives = $this->app->request()->query['archives'] ?? null;
+        $showArchived = is_string($archives) && $archives === '1';
         $this->app->render('admin/types/index', [
-            'types' => $this->types->listWithVehicleCount(),
+            'types' => $this->types->listWithVehicleCount($showArchived),
+            'archives' => $showArchived,
             'success' => $this->flash('types_success'),
+            'error' => $this->flash('types_error'),
+            'csrf_token' => $this->csrfToken(),
             'is_authenticated' => true,
+            'breadcrumbs' => [
+                ['label' => 'Administration', 'url' => '/admin/dashboard'],
+                ['label' => 'Types de voiture'],
+            ],
         ]);
     }
 
@@ -67,11 +79,11 @@ class TypeVoitureController
         $this->app->redirect('/admin/types/' . $id);
     }
 
-    /** @param array<string,mixed> $params */
-    public function show(array $params): void
+    /** @param mixed $params */
+    public function show($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
-        $details = $this->types->details($id);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
+        $details = $this->types->details($id, true);
         if ($details === null) {
             $this->app->halt(404, 'Type de voiture introuvable');
             return;
@@ -81,14 +93,20 @@ class TypeVoitureController
             'voitures' => $this->types->vehicles($id),
             'error' => $this->flash('types_error'),
             'success' => $this->flash('types_success'),
+            'csrf_token' => $this->csrfToken(),
             'is_authenticated' => true,
+            'breadcrumbs' => [
+                ['label' => 'Administration', 'url' => '/admin/dashboard'],
+                ['label' => 'Types de voiture', 'url' => '/admin/types'],
+                ['label' => (string) $details['libele']],
+            ],
         ]);
     }
 
-    /** @param array<string,mixed> $params */
-    public function edit(array $params): void
+    /** @param mixed $params */
+    public function edit($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
         $details = $this->types->details($id);
         if ($details === null) {
             $this->app->halt(404, 'Type de voiture introuvable');
@@ -101,10 +119,10 @@ class TypeVoitureController
         ], 200);
     }
 
-    /** @param array<string,mixed> $params */
-    public function update(array $params): void
+    /** @param mixed $params */
+    public function update($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
         if ($this->types->details($id) === null) {
             $this->app->halt(404, 'Type de voiture introuvable');
             return;
@@ -139,25 +157,68 @@ class TypeVoitureController
         $this->app->redirect('/admin/types/' . $id);
     }
 
-    /** @param array<string,mixed> $params */
-    public function destroy(array $params): void
+    /**
+     * Suppression normale : la catégorie est archivée, ses véhicules restent.
+     *
+     * @param mixed $params
+     */
+    public function destroy($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
         $data = $this->app->request()->data;
         if (!$this->validCsrf($data['csrf_token'] ?? null)) {
             $this->session->set('types_error', 'La session du formulaire a expiré.');
             $this->app->redirect('/admin/types/' . $id);
             return;
         }
+        $this->session->delete('admin_types_csrf');
+        if (!$this->types->softDelete($id)) {
+            $this->session->set('types_error', 'Cette catégorie est déjà archivée ou introuvable.');
+            $this->app->redirect('/admin/types/' . $id);
+            return;
+        }
+        $this->session->set('types_success', 'Catégorie archivée. Elle n’apparaît plus dans les listes ni dans le catalogue.');
+        $this->app->redirect('/admin/types');
+    }
+
+    /** @param mixed $params */
+    public function restore($params): void
+    {
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null)) {
+            $this->session->set('types_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/types?archives=1');
+            return;
+        }
+        $this->types->restore($id);
+        $this->session->set('types_success', 'Catégorie restaurée.');
+        $this->app->redirect('/admin/types/' . $id);
+    }
+
+    /** @param mixed $params */
+    public function destroyPermanently($params): void
+    {
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null)) {
+            $this->session->set('types_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/types/' . $id);
+            return;
+        }
+        if ($this->types->details($id, true) === null) {
+            $this->app->halt(404, 'Type de voiture introuvable');
+            return;
+        }
         $vehicleCount = $this->types->vehicleCount($id);
         if ($vehicleCount > 0) {
-            $this->session->set('types_error', 'Suppression impossible : ' . $vehicleCount . ' véhicule(s) utilisent encore ce type.');
+            $this->session->set('types_error', 'Suppression définitive impossible : ' . $vehicleCount . ' véhicule(s) utilisent encore ce type.');
             $this->app->redirect('/admin/types/' . $id);
             return;
         }
         $this->session->delete('admin_types_csrf');
         $this->types->deleteType($id);
-        $this->session->set('types_success', 'Type de voiture supprimé avec succès.');
+        $this->session->set('types_success', 'Type de voiture supprimé définitivement.');
         $this->app->redirect('/admin/types');
     }
 
@@ -167,14 +228,25 @@ class TypeVoitureController
         if ($status !== 200) {
             $this->app->response()->status($status);
         }
-        $csrf = bin2hex(random_bytes(32));
-        $this->session->set('admin_types_csrf', $csrf);
+        $csrf = $this->csrfToken();
         $this->app->render($view, [
             'error' => $error,
             'old' => $old,
             'csrf_token' => $csrf,
             'is_authenticated' => true,
+            'breadcrumbs' => [
+                ['label' => 'Administration', 'url' => '/admin/dashboard'],
+                ['label' => 'Types de voiture', 'url' => '/admin/types'],
+                ['label' => isset($old['id']) && (int) $old['id'] > 0 ? 'Modifier' : 'Nouveau type'],
+            ],
         ]);
+    }
+
+    private function csrfToken(): string
+    {
+        $csrf = bin2hex(random_bytes(32));
+        $this->session->set('admin_types_csrf', $csrf);
+        return $csrf;
     }
 
     private function validCsrf(mixed $token): bool
@@ -190,11 +262,6 @@ class TypeVoitureController
 
     private function flash(string $key): ?string
     {
-        $value = $this->session->get($key);
-        if (is_string($value)) {
-            $this->session->delete($key);
-            return $value;
-        }
-        return null;
+        return $this->flashService->get($key);
     }
 }

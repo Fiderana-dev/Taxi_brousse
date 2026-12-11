@@ -2,6 +2,7 @@
 
 $title = 'Choisir un trajet — Taxi-Brousse';
 $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
+$breadcrumbs = isset($breadcrumbs) && is_array($breadcrumbs) ? $breadcrumbs : [];
 $escape = static function (string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };

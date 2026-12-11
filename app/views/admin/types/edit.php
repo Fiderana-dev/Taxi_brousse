@@ -1,6 +1,7 @@
 <?php
 $title = 'Modifier un type de voiture — Taxi-Brousse';
 $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
+$breadcrumbs = isset($breadcrumbs) && is_array($breadcrumbs) ? $breadcrumbs : [];
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $old = isset($old) && is_array($old) ? $old : [];
 $error = isset($error) && is_string($error) ? $error : '';
