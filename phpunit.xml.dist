@@ -14,7 +14,15 @@
             <directory suffix=".php">app</directory>
         </include>
         <exclude>
-            <directory>app/views</directory>
+            <directory>app/Features/Admin/Views</directory>
+            <directory>app/Features/Authentication/Views</directory>
+            <directory>app/Features/Destination/Views</directory>
+            <directory>app/Features/Home/Views</directory>
+            <directory>app/Features/Payment/Views</directory>
+            <directory>app/Features/Reservation/Views</directory>
+            <directory>app/Features/Shared/Views</directory>
+            <directory>app/Features/Trips/Views</directory>
+            <directory>app/Features/VehicleTypes/Views</directory>
             <directory>app/cache</directory>
             <directory>app/log</directory>
             <directory>app/config</directory>

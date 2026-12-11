@@ -9,17 +9,19 @@
 
 use App\Controller\AdminReservationController;
 use App\Controller\CatalogueController;
-use App\Controller\ConnexionController;
 use App\Controller\DashboardController;
-use App\Controller\DestinationController;
-use App\Controller\HomeController;
-use App\Controller\InscriptionController;
 use App\Controller\MesReservationsController;
 use App\Controller\ProfilController;
-use App\Controller\ReservationController;
-use App\Controller\TrajetController;
-use App\Controller\TypeVoitureController;
-use App\Middleware\AdminAuthMiddleware;
+use App\Features\Admin\Controller\AdminController;
+use App\Features\Admin\Middleware\AdminAuthMiddleware;
+use App\Features\Authentication\Controller\ConnexionController;
+use App\Features\Authentication\Controller\InscriptionController;
+use App\Features\Destination\Controller\DestinationController;
+use App\Features\Home\Controller\HomeController;
+use App\Features\Payment\Controller\PaiementController;
+use App\Features\Reservation\Controller\ReservationController;
+use App\Features\Trips\Controller\TrajetController;
+use App\Features\VehicleTypes\Controller\TypeVoitureController;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -30,25 +32,34 @@ $router->group('', function (Router $router) {
     $router->post('/deconnexion', [ConnexionController::class, 'logout']);
     $router->get('/inscription', [InscriptionController::class, 'index']);
     $router->post('/inscription', [InscriptionController::class, 'register']);
+
     $router->get('/reservation', [ReservationController::class, 'index']);
     $router->post('/reservation/places', [ReservationController::class, 'selectSeats']);
     $router->get('/destinations', [DestinationController::class, 'index']);
 
-    // Catalogue public (lecture seule) — « produits et catégories » du taxi-brousse.
+    $router->get('/paiement', [PaiementController::class, 'index']);
+    $router->post('/paiement', [PaiementController::class, 'submit']);
+
     $router->get('/trajets', [CatalogueController::class, 'index']);
     $router->get('/trajets/@id', [CatalogueController::class, 'show']);
 
-    // Espace client — « commandes et lignes de commande » = réservations et places.
     $router->get('/mes-reservations', [MesReservationsController::class, 'index']);
     $router->get('/mes-reservations/@id', [MesReservationsController::class, 'show']);
     $router->post('/mes-reservations/@id/annuler', [MesReservationsController::class, 'cancel']);
     $router->post('/mes-reservations/@id/supprimer', [MesReservationsController::class, 'softDelete']);
 
-    // Profil et paramètres du compte.
     $router->get('/profil', [ProfilController::class, 'index']);
     $router->post('/profil', [ProfilController::class, 'update']);
     $router->get('/profil/mot-de-passe', [ProfilController::class, 'passwordForm']);
     $router->post('/profil/mot-de-passe', [ProfilController::class, 'changePassword']);
+
+    $router->get('/admin/connexion', [AdminController::class, 'loginPage']);
+    $router->post('/admin/connexion', [AdminController::class, 'login']);
+    $router->post('/admin/deconnexion', [AdminController::class, 'logout']);
+    $router->get('/admin/paiements', [AdminController::class, 'payments']);
+    $router->post('/admin/paiements/valider', [AdminController::class, 'validatePayment']);
+    $router->post('/admin/paiements/refuser', [AdminController::class, 'refusePayment']);
+    $router->post('/admin/paiements/rembourser', [AdminController::class, 'refundPayment']);
 }, [SecurityHeadersMiddleware::class]);
 
 $router->group('/admin', function (Router $router) {
@@ -74,7 +85,6 @@ $router->group('/admin', function (Router $router) {
     $router->post('/types/@id/restaurer', [TypeVoitureController::class, 'restore']);
     $router->post('/types/@id/supprimer-definitif', [TypeVoitureController::class, 'destroyPermanently']);
 
-    // Tableau de bord et suivi des réservations (gestionnaire/admin uniquement).
     $router->get('/reservations', [AdminReservationController::class, 'index']);
     $router->get('/reservations/@id', [AdminReservationController::class, 'show']);
     $router->post('/reservations/@id/confirmer', [AdminReservationController::class, 'confirm']);
