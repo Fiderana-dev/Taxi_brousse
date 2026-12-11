@@ -196,7 +196,7 @@ composer check
 
 - Construct controllers with mocks — no full Flight boot required for unit tests.
 - PHPStan analyzes `app/`, `tests/`, and `public/`. Do not weaken level without an explicit project decision.
-- Trivial docs-only edits to markdown may skip tests/stan; **PHP/Twig/config code changes must not**.
+- Trivial docs-only edits to markdown may skip tests/stan; **PHP view/config code changes must not**.
 
 ---
 

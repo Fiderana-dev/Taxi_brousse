@@ -121,7 +121,10 @@ CREATE TABLE paiement (
     date_paiement DATETIME DEFAULT CURRENT_TIMESTAMP,
     mode_paiement VARCHAR(30),
     statut_paiement VARCHAR(30) NOT NULL DEFAULT 'en attente'
-        CHECK(statut_paiement IN ('en attente', 'confirmé', 'échoué', 'annulé', 'remboursé')),
+        CHECK(statut_paiement IN (
+            'en attente', 'valide', 'refusé', 'remboursé',
+            'confirmé', 'échoué', 'annulé'
+        )),
 
     FOREIGN KEY (id_reservation)
         REFERENCES reservation(id_reservation)

@@ -62,7 +62,7 @@ $app->set('flight.case_sensitive', false);
 $app->set('flight.log_errors', true);
 // Let Tracy handle errors when debug is on
 $app->set('flight.handle_errors', $config->isDebug() === false);
-$app->set('flight.views.path', __DIR__ . $ds . '..' . $ds . 'views');
+$app->set('flight.views.path', __DIR__ . $ds . '..' . $ds . 'Features');
 $app->set('flight.views.extension', '.php');
 $app->set('flight.content_length', false);
 // Harden: do not allow X-HTTP-Method-Override / _method spoofing unless you need it
