@@ -14,6 +14,7 @@ use Throwable;
 
 /**
  * @property int $id_reservation
+ * @property string|null $deleted_at
  */
 class Reservation extends ActiveRecord
 {
@@ -22,10 +23,19 @@ class Reservation extends ActiveRecord
     /** @var SimplePdo */
     private $db;
 
+    /** Statuts métier autorisés (identiques aux contraintes de la migration d'intégrité). */
+    private const STATUSES = ['en attente', 'confirmée', 'annulée', 'expirée'];
+
     public function __construct(SimplePdo $databaseConnection)
     {
         $this->db = $databaseConnection;
         parent::__construct($databaseConnection, 'reservation');
+    }
+
+    /** @return array<int,string> */
+    public function statuses(): array
+    {
+        return self::STATUSES;
     }
 
     /**
@@ -65,8 +75,7 @@ class Reservation extends ActiveRecord
         int $departureId,
         string $date,
         array $seatIds
-    ): array
-    {
+    ): array {
         if ($userId < 1 || $routeId < 1 || $departureId < 1 || $seatIds === []) {
             throw new RuntimeException('Sélectionnez au moins une place valide.');
         }
@@ -170,15 +179,17 @@ class Reservation extends ActiveRecord
     }
 
     /**
-     * @return array{id:int,expires_at:string,seat_count:int,total:float,seats:array<int,int>}|null
+     * @return array{id:int,expires_at:string,seat_count:int,total:float,seats:array<int,int>,statut:string}|null
      */
     public function getOwnedReservation(int $reservationId, int $userId): ?array
     {
         $row = $this->queryOne(
-            'SELECT id_reservation, expires_at, nombre_place_reservation, montant_reservation
+            'SELECT id_reservation, expires_at, nombre_place_reservation, montant_reservation,
+                    statut_reservation
              FROM reservation
              WHERE id_reservation = :reservation_id
-               AND id_utilisateur = :user_id',
+               AND id_utilisateur = :user_id
+               AND deleted_at IS NULL',
             [
                 'reservation_id' => $reservationId,
                 'user_id' => $userId,
@@ -188,32 +199,261 @@ class Reservation extends ActiveRecord
             return null;
         }
 
+        return $this->formatDetail($row);
+    }
+
+    /**
+     * Liste filtrée et triée d'une réservation : une ligne = une commande.
+     * Le total affiché en pied de liste est calculé par sumConfirmed(), utilisé
+     * aussi par le tableau de bord (cohérence des totaux).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function listForUser(int $userId, string $status, string $date, string $sort): array
+    {
+        $sql = $this->listSelect() . ' WHERE r.deleted_at IS NULL AND r.id_utilisateur = ?';
+        $params = [$userId];
+
+        if (in_array($status, self::STATUSES, true)) {
+            $sql .= ' AND r.statut_reservation = ?';
+            $params[] = $status;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            $sql .= ' AND date(r.date_reservation) = ?';
+            $params[] = $date;
+        }
+
+        $sql .= ' ORDER BY ' . $this->listOrder($sort) . ', r.id_reservation DESC';
+
+        return $this->db->runQuery($sql, $params)->fetchAll();
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function listAll(string $status, string $date, string $sort, string $client): array
+    {
+        $sql = $this->listSelect() . ' WHERE r.deleted_at IS NULL';
+        $params = [];
+
+        if (in_array($status, self::STATUSES, true)) {
+            $sql .= ' AND r.statut_reservation = ?';
+            $params[] = $status;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            $sql .= ' AND date(r.date_reservation) = ?';
+            $params[] = $date;
+        }
+        if ($client !== '') {
+            $sql .= ' AND (u.nom_utilisateur LIKE ? OR u.email_utilisateur LIKE ?)';
+            $params[] = '%' . $client . '%';
+            $params[] = '%' . $client . '%';
+        }
+
+        $sql .= ' ORDER BY ' . $this->listOrder($sort) . ', r.id_reservation DESC';
+
+        return $this->db->runQuery($sql, $params)->fetchAll();
+    }
+
+    /** @return array<string,mixed>|null */
+    public function detail(int $id, ?int $userId = null): ?array
+    {
+        $sql = $this->listSelect() . ' WHERE r.deleted_at IS NULL AND r.id_reservation = ?';
+        $params = [$id];
+        if ($userId !== null) {
+            $sql .= ' AND r.id_utilisateur = ?';
+            $params[] = $userId;
+        }
+
+        $row = $this->db->runQuery($sql, $params)->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
         $seatRows = $this->queryRows(
-            'SELECT seat.numero_place
-             FROM detail_reservation detail
-             JOIN place_voiture seat ON seat.id_place_voiture = detail.id_place_voiture
-             WHERE detail.id_reservation = :reservation_id
-             ORDER BY seat.numero_place',
-            ['reservation_id' => $reservationId]
+            'SELECT d.id_detail_reservation, d.prix, p.numero_place
+             FROM detail_reservation d
+             JOIN place_voiture p ON p.id_place_voiture = d.id_place_voiture
+             WHERE d.id_reservation = :id
+             ORDER BY p.numero_place',
+            ['id' => $id]
         );
 
+        $row['lignes'] = $seatRows;
+        $row['total_lignes'] = array_sum(array_map(
+            static function (array $line): float {
+                return (float) $line['prix'];
+            },
+            $seatRows
+        ));
+
+        return $row;
+    }
+
+    /**
+     * @return array{du_jour:int,en_attente:int,ca_confirme:float,periode:int,ca_periode:float,annulees:int}
+     */
+    public function stats(string $period): array
+    {
+        $window = $this->periodWindow($period);
+        $duJour = $this->scalar('SELECT COUNT(*) AS total FROM reservation
+            WHERE deleted_at IS NULL AND date(date_reservation) = date(\'now\')');
+        $enAttente = $this->scalar("SELECT COUNT(*) AS total FROM reservation
+            WHERE deleted_at IS NULL AND statut_reservation = 'en attente'
+              AND datetime(expires_at) > CURRENT_TIMESTAMP");
+        $caConfirme = $this->scalar("SELECT COALESCE(SUM(montant_reservation), 0) AS total
+            FROM reservation WHERE deleted_at IS NULL AND statut_reservation = 'confirmée'");
+        $periode = $this->scalar('SELECT COUNT(*) AS total FROM reservation
+            WHERE deleted_at IS NULL AND ' . $window['condition'], $window['params']);
+        $caPeriode = $this->scalar("SELECT COALESCE(SUM(montant_reservation), 0) AS total
+            FROM reservation
+            WHERE deleted_at IS NULL AND statut_reservation = 'confirmée'
+              AND " . $window['condition'], $window['params']);
+        $annulees = $this->scalar("SELECT COUNT(*) AS total FROM reservation
+            WHERE deleted_at IS NULL AND statut_reservation = 'annulée'
+              AND " . $window['condition'], $window['params']);
+
         return [
-            'id' => (int) $row['id_reservation'],
-            'expires_at' => (string) $row['expires_at'],
-            'seat_count' => (int) $row['nombre_place_reservation'],
-            'total' => (float) $row['montant_reservation'],
-            'seats' => array_map(
-                static function (array $seat): int {
-                    return (int) $seat['numero_place'];
-                },
-                $seatRows
-            ),
+            'du_jour' => (int) $duJour,
+            'en_attente' => (int) $enAttente,
+            'ca_confirme' => (float) $caConfirme,
+            'periode' => (int) $periode,
+            'ca_periode' => (float) $caPeriode,
+            'annulees' => (int) $annulees,
         ];
     }
 
     /**
-     * @return array<int,array{id:int,number:int,available:bool}>
+     * Série temporelle pour le graphique : par heure sur une journée, par jour sinon.
+     *
+     * @return array<int,array{libelle:string,reservations:int,ca:float}>
      */
+    public function dailySeries(string $period): array
+    {
+        if ($period === 'jour') {
+            $rows = $this->queryRows(
+                "SELECT printf('%02d', CAST(strftime('%H', date_reservation) AS INTEGER)) AS bucket,
+                        COUNT(*) AS reservations,
+                        COALESCE(SUM(CASE WHEN statut_reservation = 'confirmée'
+                            THEN montant_reservation ELSE 0 END), 0) AS ca
+                 FROM reservation
+                 WHERE deleted_at IS NULL AND date(date_reservation) = date('now')
+                 GROUP BY bucket ORDER BY bucket"
+            );
+            $label = static function (string $bucket): string {
+                return $bucket . ' h';
+            };
+        } else {
+            $window = $this->periodWindow($period);
+            $rows = $this->queryRows(
+                'SELECT date(date_reservation) AS bucket,
+                        COUNT(*) AS reservations,
+                        COALESCE(SUM(CASE WHEN statut_reservation = \'confirmée\'
+                            THEN montant_reservation ELSE 0 END), 0) AS ca
+                 FROM reservation
+                 WHERE deleted_at IS NULL AND ' . $window['condition'] . '
+                 GROUP BY bucket ORDER BY bucket',
+                $window['params']
+            );
+            $label = static function (string $bucket): string {
+                return substr($bucket, 8) . '/' . substr($bucket, 5, 2);
+            };
+        }
+
+        return array_map(
+            static function (array $row) use ($label): array {
+                return [
+                    'libelle' => $label((string) $row['bucket']),
+                    'reservations' => (int) $row['reservations'],
+                    'ca' => (float) $row['ca'],
+                ];
+            },
+            $rows
+        );
+    }
+
+    /** Total confirmé : même calcul que le pied de liste des réservations. */
+    public function sumConfirmed(): float
+    {
+        return (float) $this->scalar(
+            "SELECT COALESCE(SUM(montant_reservation), 0) AS total
+             FROM reservation WHERE deleted_at IS NULL AND statut_reservation = 'confirmée'"
+        );
+    }
+
+    public function cancel(int $id, ?int $userId = null): bool
+    {
+        $sql = "UPDATE reservation SET statut_reservation = 'annulée'
+                WHERE id_reservation = ? AND deleted_at IS NULL
+                  AND statut_reservation IN ('en attente', 'confirmée')";
+        $params = [$id];
+        if ($userId !== null) {
+            $sql .= ' AND id_utilisateur = ?';
+            $params[] = $userId;
+        }
+
+        return $this->db->runQuery($sql, $params)->rowCount() > 0;
+    }
+
+    public function confirm(int $id): bool
+    {
+        $row = $this->db->runQuery(
+            "UPDATE reservation SET statut_reservation = 'confirmée', expires_at = NULL
+             WHERE id_reservation = ? AND deleted_at IS NULL
+               AND statut_reservation = 'en attente'",
+            [$id]
+        );
+
+        return $row->rowCount() > 0;
+    }
+
+    public function softDelete(int $id, ?int $userId = null): bool
+    {
+        $sql = 'UPDATE reservation SET deleted_at = CURRENT_TIMESTAMP
+                WHERE id_reservation = ? AND deleted_at IS NULL';
+        $params = [$id];
+        if ($userId !== null) {
+            $sql .= ' AND id_utilisateur = ?';
+            $params[] = $userId;
+        }
+
+        return $this->db->runQuery($sql, $params)->rowCount() > 0;
+    }
+
+    /** Suppression définitive (admin) : cascade sur les lignes et les paiements. */
+    public function hardDelete(int $id): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->runQuery('DELETE FROM detail_reservation WHERE id_reservation = ?', [$id]);
+            $this->db->runQuery('DELETE FROM paiement WHERE id_reservation = ?', [$id]);
+            $deleted = $this->db->runQuery('DELETE FROM reservation WHERE id_reservation = ?', [$id]);
+            $this->db->commit();
+            return $deleted->rowCount() > 0;
+        } catch (PDOException $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
+    /** Recalcule montant et nombre de places depuis les lignes (chaque modification). */
+    public function syncTotals(int $id): void
+    {
+        $row = $this->queryOne(
+            'SELECT COUNT(*) AS places, COALESCE(SUM(prix), 0) AS total
+             FROM detail_reservation WHERE id_reservation = :id',
+            ['id' => $id]
+        );
+        if ($row === null || (int) $row['places'] < 1) {
+            throw new RuntimeException('Une réservation doit contenir au moins une place.');
+        }
+
+        $this->db->runQuery(
+            'UPDATE reservation SET nombre_place_reservation = ?, montant_reservation = ?
+             WHERE id_reservation = ?',
+            [(int) $row['places'], (float) $row['total'], $id]
+        );
+    }
+
+    /** @return array<int,array{id:int,number:int,available:bool}> */
     private function getSeatsForDeparture(int $departureId): array
     {
         $rows = $this->queryRows(
@@ -225,6 +465,7 @@ class Reservation extends ActiveRecord
                           ON booking.id_reservation = detail.id_reservation
                         WHERE detail.id_place_voiture = seat.id_place_voiture
                           AND booking.id_depart = departure.id_depart
+                          AND booking.deleted_at IS NULL
                           AND (
                               booking.statut_reservation = 'confirmée'
                               OR (
@@ -252,9 +493,7 @@ class Reservation extends ActiveRecord
         return $seats;
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
+    /** @return array<string,mixed>|null */
     private function getEligibleDeparture(int $routeId, int $departureId, string $date): ?array
     {
         return $this->queryOne(
@@ -263,10 +502,12 @@ class Reservation extends ActiveRecord
                     strftime('%H:%M', departure.date_depart) AS departure_time,
                     vehicle.num_voiture, vehicle_type.libele AS vehicle_type
              FROM depart_trajet departure
+             JOIN trajet route ON route.id_trajet = departure.id_trajet
              JOIN voiture vehicle ON vehicle.id_voiture = departure.id_voiture
              JOIN type_voiture vehicle_type
                ON vehicle_type.id_type_voiture = vehicle.id_type_voiture
-             WHERE departure.id_depart = :departure_id
+             WHERE route.deleted_at IS NULL
+               AND departure.id_depart = :departure_id
                AND departure.id_trajet = :route_id
                AND date(departure.date_depart) = :departure_date
                AND departure.date_depart >= CURRENT_TIMESTAMP
@@ -306,6 +547,88 @@ class Reservation extends ActiveRecord
         );
 
         return $row === null ? null : (float) $row['frais_trajet'];
+    }
+
+    private function listSelect(): string
+    {
+        return 'SELECT r.id_reservation, r.date_reservation, r.nombre_place_reservation,
+                       r.montant_reservation, r.statut_reservation, r.expires_at, r.deleted_at,
+                       u.nom_utilisateur, u.email_utilisateur,
+                       gd.libele AS gare_depart, ga.libele AS gare_arrivee,
+                       d.date_depart, v.num_voiture
+                FROM reservation r
+                JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+                JOIN depart_trajet d ON d.id_depart = r.id_depart
+                JOIN trajet t ON t.id_trajet = d.id_trajet
+                JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
+                JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur
+                JOIN voiture v ON v.id_voiture = d.id_voiture';
+    }
+
+    private function listOrder(string $sort): string
+    {
+        $orders = [
+            'recent' => 'date(r.date_reservation) DESC',
+            'ancien' => 'date(r.date_reservation) ASC',
+            'montant' => 'r.montant_reservation DESC',
+            'statut' => 'r.statut_reservation ASC',
+        ];
+
+        return $orders[$sort] ?? $orders['recent'];
+    }
+
+    /** @return array{condition:string,params:array<string,string>} */
+    private function periodWindow(string $period): array
+    {
+        $windows = [
+            'jour' => ["date(date_reservation) = date('now')", []],
+            '7j' => ["date(date_reservation) >= date('now', '-6 days')", []],
+            '30j' => ["date(date_reservation) >= date('now', '-29 days')", []],
+        ];
+
+        $window = $windows[$period] ?? $windows['7j'];
+        return ['condition' => $window[0], 'params' => $window[1]];
+    }
+
+    /** @param array<string,mixed> $params */
+    private function scalar(string $sql, array $params = []): float
+    {
+        $row = $this->queryOne($sql, $params);
+        if ($row === null) {
+            return 0.0;
+        }
+
+        return (float) array_values($row)[0];
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return array{id:int,expires_at:string,seat_count:int,total:float,seats:array<int,int>,statut:string}
+     */
+    private function formatDetail(array $row): array
+    {
+        $seatRows = $this->queryRows(
+            'SELECT seat.numero_place
+             FROM detail_reservation detail
+             JOIN place_voiture seat ON seat.id_place_voiture = detail.id_place_voiture
+             WHERE detail.id_reservation = :reservation_id
+             ORDER BY seat.numero_place',
+            ['reservation_id' => (int) $row['id_reservation']]
+        );
+
+        return [
+            'id' => (int) $row['id_reservation'],
+            'expires_at' => (string) $row['expires_at'],
+            'seat_count' => (int) $row['nombre_place_reservation'],
+            'total' => (float) $row['montant_reservation'],
+            'statut' => (string) $row['statut_reservation'],
+            'seats' => array_map(
+                static function (array $seat): int {
+                    return (int) $seat['numero_place'];
+                },
+                $seatRows
+            ),
+        ];
     }
 
     /**

@@ -11,6 +11,7 @@ use PDOException;
 
 /**
  * @property int $id_trajet
+ * @property string|null $deleted_at
  */
 class Trajet extends ActiveRecord
 {
@@ -39,6 +40,7 @@ class Trajet extends ActiveRecord
             'SELECT gd.libele AS label
              FROM trajet t
              JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
+             WHERE t.deleted_at IS NULL
              GROUP BY gd.id_gare_routier, gd.libele
              ORDER BY COUNT(*) DESC, gd.libele COLLATE NOCASE'
         )->fetchAll();
@@ -83,7 +85,8 @@ class Trajet extends ActiveRecord
              FROM trajet route
              JOIN gare_routier origin
                ON origin.id_gare_routier = route.id_gare_routier_depart
-             WHERE instr(origin.libele, ' - ') > 0
+             WHERE route.deleted_at IS NULL
+               AND instr(origin.libele, ' - ') > 0
              ORDER BY region COLLATE NOCASE"
         );
 
@@ -102,16 +105,17 @@ class Trajet extends ActiveRecord
     {
         $rows = $this->queryRows(
             "SELECT DISTINCT trim(substr(destination.libele, instr(destination.libele, ' - ') + 3))
-                 AS region
-             FROM trajet route
-             JOIN gare_routier origin
-               ON origin.id_gare_routier = route.id_gare_routier_depart
-             JOIN gare_routier destination
-               ON destination.id_gare_routier = route.id_gare_routier_destinateur
-             WHERE instr(origin.libele, ' - ') > 0
-               AND instr(destination.libele, ' - ') > 0
-               AND trim(substr(origin.libele, instr(origin.libele, ' - ') + 3)) = :departure_region
-             ORDER BY region COLLATE NOCASE",
+                  AS region
+              FROM trajet route
+              JOIN gare_routier origin
+                ON origin.id_gare_routier = route.id_gare_routier_depart
+              JOIN gare_routier destination
+                ON destination.id_gare_routier = route.id_gare_routier_destinateur
+              WHERE route.deleted_at IS NULL
+                AND instr(origin.libele, ' - ') > 0
+                AND instr(destination.libele, ' - ') > 0
+                AND trim(substr(origin.libele, instr(origin.libele, ' - ') + 3)) = :departure_region
+              ORDER BY region COLLATE NOCASE",
             ['departure_region' => $departureRegion]
         );
 
@@ -136,7 +140,8 @@ class Trajet extends ActiveRecord
                ON origin.id_gare_routier = route.id_gare_routier_depart
              JOIN gare_routier destination
                ON destination.id_gare_routier = route.id_gare_routier_destinateur
-             WHERE instr(origin.libele, ' - ') > 0
+             WHERE route.deleted_at IS NULL
+               AND instr(origin.libele, ' - ') > 0
                AND instr(destination.libele, ' - ') > 0
                AND trim(substr(origin.libele, instr(origin.libele, ' - ') + 3)) = :departure_region
                AND trim(substr(destination.libele, instr(destination.libele, ' - ') + 3))
@@ -168,7 +173,9 @@ class Trajet extends ActiveRecord
         $rows = $this->queryRows(
             "SELECT DISTINCT date(date_depart) AS departure_date
              FROM depart_trajet
-             WHERE id_trajet = :route_id
+             JOIN trajet route ON route.id_trajet = depart_trajet.id_trajet
+             WHERE route.deleted_at IS NULL
+               AND depart_trajet.id_trajet = :route_id
                AND date_depart >= CURRENT_TIMESTAMP
                AND lower(trim(statut_depart)) IN (
                    'prevu', 'prévu', 'programme', 'programmé', 'scheduled'
@@ -201,10 +208,12 @@ class Trajet extends ActiveRecord
                     departure.statut_depart,
                     vehicle.num_voiture, vehicle_type.libele AS vehicle_type
              FROM depart_trajet departure
+             JOIN trajet route ON route.id_trajet = departure.id_trajet
              JOIN voiture vehicle ON vehicle.id_voiture = departure.id_voiture
              JOIN type_voiture vehicle_type
                ON vehicle_type.id_type_voiture = vehicle.id_type_voiture
-             WHERE departure.id_trajet = :route_id
+             WHERE route.deleted_at IS NULL
+               AND departure.id_trajet = :route_id
                AND date(departure.date_depart) = :departure_date
                AND departure.date_depart >= CURRENT_TIMESTAMP
                AND lower(trim(departure.statut_depart)) IN (
@@ -259,11 +268,12 @@ class Trajet extends ActiveRecord
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function listWithDetails(): array
+    public function listWithDetails(bool $includeDeleted = false): array
     {
+        $where = $includeDeleted ? '' : 'WHERE t.deleted_at IS NULL';
         return $this->db->runQuery(
             'SELECT t.id_trajet, t.id_gare_routier_depart, t.id_gare_routier_destinateur,
-                    t.distance, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
+                    t.distance, t.deleted_at, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
                     (SELECT ft.frais_trajet FROM frais_trajet ft
                      WHERE ft.id_trajet = t.id_trajet
                      ORDER BY ft.date_frais DESC, ft.id_frais_trajet DESC LIMIT 1) AS tarif_actuel,
@@ -271,6 +281,7 @@ class Trajet extends ActiveRecord
              FROM trajet t
              JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
              JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur
+             ' . $where . '
              ORDER BY t.id_trajet'
         )->fetchAll();
     }
@@ -282,18 +293,19 @@ class Trajet extends ActiveRecord
     }
 
     /** @return array<string,mixed>|null */
-    public function details(int $id): ?array
+    public function details(int $id, bool $includeDeleted = false): ?array
     {
+        $where = $includeDeleted ? '' : 'AND t.deleted_at IS NULL';
         $row = $this->db->runQuery(
             'SELECT t.id_trajet, t.id_gare_routier_depart, t.id_gare_routier_destinateur,
-                    t.distance, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
+                    t.distance, t.deleted_at, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
                     (SELECT ft.frais_trajet FROM frais_trajet ft
                      WHERE ft.id_trajet = t.id_trajet
                      ORDER BY ft.date_frais DESC, ft.id_frais_trajet DESC LIMIT 1) AS tarif_actuel
              FROM trajet t
              JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
              JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur
-             WHERE t.id_trajet = ?', [$id]
+             WHERE t.id_trajet = ? ' . $where, [$id]
         )->fetch();
         return is_array($row) ? $row : null;
     }
@@ -324,8 +336,9 @@ class Trajet extends ActiveRecord
     public function routeExists(int $departureId, int $arrivalId, ?int $excludeId = null): bool
     {
         $sql = 'SELECT COUNT(*) AS total FROM trajet
-                WHERE (id_gare_routier_depart = ? AND id_gare_routier_destinateur = ?)
-                   OR (id_gare_routier_depart = ? AND id_gare_routier_destinateur = ?)';
+                 WHERE deleted_at IS NULL
+                   AND ((id_gare_routier_depart = ? AND id_gare_routier_destinateur = ?)
+                    OR (id_gare_routier_depart = ? AND id_gare_routier_destinateur = ?))';
         $params = [$departureId, $arrivalId, $arrivalId, $departureId];
         if ($excludeId !== null) {
             $sql .= ' AND id_trajet <> ?';
@@ -370,8 +383,8 @@ class Trajet extends ActiveRecord
     public function deletionDependencies(int $id): array
     {
         $departures = $this->db->runQuery('SELECT COUNT(*) AS total FROM depart_trajet WHERE id_trajet = ?', [$id])->fetch();
-        $reservations = $this->db->runQuery('SELECT COUNT(*) AS total FROM reservation r JOIN depart_trajet d ON d.id_depart = r.id_depart WHERE d.id_trajet = ?', [$id])->fetch();
-        $payments = $this->db->runQuery('SELECT COUNT(*) AS total FROM paiement p JOIN reservation r ON r.id_reservation = p.id_reservation JOIN depart_trajet d ON d.id_depart = r.id_depart WHERE d.id_trajet = ?', [$id])->fetch();
+        $reservations = $this->db->runQuery('SELECT COUNT(*) AS total FROM reservation r JOIN depart_trajet d ON d.id_depart = r.id_depart WHERE d.id_trajet = ? AND r.deleted_at IS NULL', [$id])->fetch();
+        $payments = $this->db->runQuery('SELECT COUNT(*) AS total FROM paiement p JOIN reservation r ON r.id_reservation = p.id_reservation JOIN depart_trajet d ON d.id_depart = r.id_depart WHERE d.id_trajet = ? AND r.deleted_at IS NULL', [$id])->fetch();
         return [
             'departures' => is_array($departures) ? (int) $departures['total'] : 0,
             'reservations' => is_array($reservations) ? (int) $reservations['total'] : 0,
@@ -391,5 +404,146 @@ class Trajet extends ActiveRecord
             $this->db->rollBack();
             throw $exception;
         }
+    }
+
+    /** Suppression normale : on conserve la ligne et son historique. */
+    public function softDelete(int $id): bool
+    {
+        $row = $this->db->runQuery('UPDATE trajet SET deleted_at = CURRENT_TIMESTAMP WHERE id_trajet = ? AND deleted_at IS NULL', [$id]);
+        return $row->rowCount() > 0;
+    }
+
+    public function restore(int $id): bool
+    {
+        $row = $this->db->runQuery('UPDATE trajet SET deleted_at = NULL WHERE id_trajet = ? AND deleted_at IS NOT NULL', [$id]);
+        return $row->rowCount() > 0;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function categories(): array
+    {
+        return $this->db->runQuery(
+            'SELECT DISTINCT tv.id_type_voiture, tv.libele, tv.nombre_place_voiture
+             FROM type_voiture tv
+             JOIN voiture v ON v.id_type_voiture = tv.id_type_voiture
+             JOIN depart_trajet d ON d.id_voiture = v.id_voiture
+             JOIN trajet t ON t.id_trajet = d.id_trajet
+             WHERE tv.deleted_at IS NULL AND t.deleted_at IS NULL
+             ORDER BY tv.libele COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    /**
+     * Catalogue public : filtres et tri exécutés côté serveur, avec limitations
+     * et tri choisi dans une liste blanche (aucune valeur brute de requête dans le SQL).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function catalogRows(string $search, int $categoryId, string $region, string $sort): array
+    {
+        $sql = $this->catalogSelect()
+            . ' WHERE t.deleted_at IS NULL';
+        $params = [];
+
+        if ($search !== '') {
+            $sql .= ' AND (gd.libele LIKE ? OR ga.libele LIKE ?)';
+            $params[] = '%' . $search . '%';
+            $params[] = '%' . $search . '%';
+        }
+        if ($categoryId > 0) {
+            $sql .= ' AND EXISTS (
+                SELECT 1 FROM depart_trajet d
+                JOIN voiture v ON v.id_voiture = d.id_voiture
+                JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
+                WHERE d.id_trajet = t.id_trajet AND tv.id_type_voiture = ?
+                  AND tv.deleted_at IS NULL)';
+            $params[] = $categoryId;
+        }
+        if ($region !== '') {
+            $sql .= " AND trim(substr(gd.libele, instr(gd.libele, ' - ') + 3)) = ?";
+            $params[] = $region;
+        }
+
+        $sql .= ' ORDER BY ' . $this->catalogOrder($sort) . ', t.id_trajet ASC';
+
+        return $this->db->runQuery($sql, $params)->fetchAll();
+    }
+
+    /** @return array<string,mixed>|null */
+    public function catalogDetail(int $id): ?array
+    {
+        $row = $this->db->runQuery(
+            $this->catalogSelect() . ' WHERE t.deleted_at IS NULL AND t.id_trajet = ?',
+            [$id]
+        )->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        $departures = $this->db->runQuery(
+            "SELECT d.id_depart, d.date_depart, v.num_voiture, tv.libele AS categorie,
+                    (SELECT COUNT(*) FROM place_voiture p
+                     WHERE p.id_voiture = d.id_voiture
+                       AND NOT EXISTS (
+                           SELECT 1 FROM detail_reservation dr
+                           JOIN reservation r ON r.id_reservation = dr.id_reservation
+                           WHERE dr.id_place_voiture = p.id_place_voiture
+                             AND r.id_depart = d.id_depart
+                             AND r.deleted_at IS NULL
+                             AND (r.statut_reservation = 'confirmée'
+                               OR (r.statut_reservation = 'en attente'
+                                   AND datetime(r.expires_at) > CURRENT_TIMESTAMP)))) AS places_libres,
+                    (SELECT COUNT(*) FROM place_voiture p WHERE p.id_voiture = d.id_voiture) AS places_total
+             FROM depart_trajet d
+             JOIN voiture v ON v.id_voiture = d.id_voiture
+             JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
+             WHERE d.id_trajet = ? AND d.date_depart >= CURRENT_TIMESTAMP
+               AND lower(trim(d.statut_depart)) IN (
+                   'prevu', 'prévu', 'programme', 'programmé', 'scheduled'
+               )
+             ORDER BY d.date_depart, d.id_depart",
+            [$id]
+        )->fetchAll();
+
+        $row['departs'] = $departures;
+        return $row;
+    }
+
+    private function catalogSelect(): string
+    {
+        return 'SELECT t.id_trajet, gd.libele AS gare_depart, ga.libele AS gare_arrivee,
+                       t.distance,
+                       (SELECT ft.frais_trajet FROM frais_trajet ft
+                        WHERE ft.id_trajet = t.id_trajet
+                        ORDER BY ft.date_frais DESC, ft.id_frais_trajet DESC LIMIT 1) AS tarif_actuel,
+                       (SELECT tv.libele FROM depart_trajet d
+                        JOIN voiture v ON v.id_voiture = d.id_voiture
+                        JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
+                        WHERE d.id_trajet = t.id_trajet AND tv.deleted_at IS NULL
+                        ORDER BY d.date_depart DESC LIMIT 1) AS categorie,
+                       (SELECT MAX(tv.nombre_place_voiture) FROM depart_trajet d
+                        JOIN voiture v ON v.id_voiture = d.id_voiture
+                        JOIN type_voiture tv ON tv.id_type_voiture = v.id_type_voiture
+                        WHERE d.id_trajet = t.id_trajet) AS places,
+                       (SELECT COUNT(*) FROM depart_trajet d
+                        WHERE d.id_trajet = t.id_trajet
+                          AND d.date_depart >= CURRENT_TIMESTAMP
+                          AND lower(trim(d.statut_depart)) IN (
+                              \'prevu\', \'prévu\', \'programme\', \'programmé\', \'scheduled\'
+                          )) AS departs_a_venir
+                FROM trajet t
+                JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
+                JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur';
+    }
+
+    private function catalogOrder(string $sort): string
+    {
+        $orders = [
+            'distance' => 'distance ASC',
+            'prix' => 'tarif_actuel IS NULL ASC, tarif_actuel ASC, distance ASC',
+            'nom' => 'ga.libele COLLATE NOCASE ASC',
+        ];
+
+        return $orders[$sort] ?? $orders['distance'];
     }
 }

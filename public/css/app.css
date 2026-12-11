@@ -1,0 +1,148 @@
+/*
+ * Charte TransNosy — niveau 2.
+ * Couleur principale : bleu nuit (#0f1419 / panneaux #1a2332).
+ * Couleur d'accent : bleu clair (#7fb2ff), action forte : #3d8bfd.
+ * Ton des messages : texte + icône (✔ succès, ⚠ erreur), jamais la couleur seule.
+ */
+
+/* Boutons : trois niveaux maximum. */
+.btn,
+.button {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+.btn--primary,
+.button--primary {
+    background: var(--accent-strong, #3d8bfd);
+    color: #08111f;
+    font-weight: 700;
+}
+.btn--secondary,
+.button--secondary {
+    background: transparent;
+    color: var(--accent, #7fb2ff);
+    border-color: var(--accent, #7fb2ff);
+}
+.btn--quiet,
+.button--quiet {
+    background: transparent;
+    color: var(--muted, #a8b6cc);
+    border-color: var(--border, #2a3548);
+}
+.btn--danger {
+    background: transparent;
+    color: var(--danger, #ffb3b3);
+    border-color: var(--danger, #ffb3b3);
+}
+.btn:hover,
+.button:hover { text-decoration: none; filter: brightness(1.08); }
+
+/* Filtres, recherche et états vides. */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+.filters label { margin: 0 0 0.25rem; font-size: 0.85rem; color: var(--muted, #a8b6cc); }
+.filters input, .filters select { min-width: 12rem; }
+.filters button { margin: 0; }
+.filter-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.filter-pill {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--border, #2a3548);
+    border-radius: 999px;
+    font-size: 0.9rem;
+}
+.filter-pill.is-active { border-color: var(--accent, #7fb2ff); color: var(--accent, #7fb2ff); }
+.empty-state {
+    border: 1px dashed var(--border, #2a3548);
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--muted, #a8b6cc);
+}
+.empty-state strong { display: block; color: var(--text, #e7ecf3); margin-bottom: 0.35rem; }
+
+/* Grilles et cartes du catalogue. */
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+.tile {
+    border: 1px solid var(--border, #2a3548);
+    border-radius: 8px;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.02);
+}
+.tile h2, .tile h3 { margin-top: 0; font-size: 1.15rem; }
+.tile .meta { color: var(--muted, #a8b6cc); font-size: 0.9rem; }
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.8rem;
+}
+.badge--ok { color: var(--success, #8ee6ad); }
+.badge--wait { color: var(--accent, #7fb2ff); }
+.badge--off { color: var(--muted, #a8b6cc); }
+.badge--danger { color: var(--danger, #ffb3b3); }
+
+/* Tableau de bord. */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.stat {
+    border: 1px solid var(--border, #2a3548);
+    border-radius: 8px;
+    padding: 1rem;
+}
+.stat .label { color: var(--muted, #a8b6cc); font-size: 0.85rem; }
+.stat .value { font-size: 1.6rem; font-weight: 700; }
+.chart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.6rem;
+    min-height: 12rem;
+    padding: 1rem 0;
+}
+.chart__column { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 2.4rem; flex: 1; }
+.chart__bar {
+    width: 100%;
+    max-width: 3rem;
+    background: var(--accent-strong, #3d8bfd);
+    border-radius: 4px 4px 0 0;
+    min-height: 2px;
+}
+.chart__label { font-size: 0.72rem; color: var(--muted, #a8b6cc); }
+.chart__value { font-size: 0.75rem; }
+/* Hauteurs prédéfinies (pas de style inline : CSP style-src avec nonce). */
+.chart__bar--1 { height: 10%; } .chart__bar--2 { height: 20%; }
+.chart__bar--3 { height: 30%; } .chart__bar--4 { height: 40%; }
+.chart__bar--5 { height: 50%; } .chart__bar--6 { height: 60%; }
+.chart__bar--7 { height: 70%; } .chart__bar--8 { height: 80%; }
+.chart__bar--9 { height: 90%; } .chart__bar--10 { height: 100%; }
+
+/* Tableaux lisibles sur téléphone. */
+.table-scroll { overflow-x: auto; }
+.table-scroll table { min-width: 40rem; }
+.actions form { display: inline; margin: 0; }
+.actions button { margin: 0; }
+
+@media (max-width: 640px) {
+    .filters input, .filters select { width: 100%; min-width: 0; }
+    .stats-grid { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Utilisateur;
+use App\Utils\Flash;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -23,12 +24,16 @@ class ConnexionController
     /** @var SimplePdo */
     private $db;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    /** @var Flash */
+    private $flash;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Flash $flash = null)
     {
         $this->app = $app;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
         $this->db = $db;
+        $this->flash = $flash ?? new Flash($session);
     }
 
     public function index(): void
@@ -108,6 +113,31 @@ class ConnexionController
         $this->session->set('user_id', (int) $user->id_utilisateur);
         $this->session->set('user_name', (string) $user->nom_utilisateur);
         $this->session->set('role', 'user');
+        $this->app->redirect('/');
+    }
+
+    /** Déconnexion : POST + CSRF, session régénérée et message one-shot. */
+    public function logout(): void
+    {
+        $data = $this->app->request()->data;
+        $token = $data['csrf_token'] ?? null;
+        $expected = $this->session->get('logout_csrf_token');
+
+        if (
+            !is_string($token)
+            || !is_string($expected)
+            || $expected === ''
+            || !hash_equals($expected, $token)
+        ) {
+            $this->app->redirect('/');
+            return;
+        }
+
+        foreach (['user_id', 'user_name', 'role', 'logout_csrf_token'] as $key) {
+            $this->session->delete($key);
+        }
+        $this->session->regenerate(true);
+        $this->flash->set('deconnexion_success', 'Vous êtes déconnecté. À bientôt !');
         $this->app->redirect('/');
     }
 

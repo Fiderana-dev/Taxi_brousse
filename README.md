@@ -56,6 +56,61 @@ php runway migrate
 
 ---
 
+## Application TransNosy (taxi-brousse)
+
+Ce dépôt contient l'application de réservation **TransNosy** construite sur le squelette FlightPHP.
+
+### Installation et lancement
+
+```bash
+composer install
+cp app/config/config.php app/config/config.php.local  # facultatif : sauvegarde locale
+# Base de référence (SQLite) : schéma puis données de démonstration
+cat database/schema.sql database/seed.sql | sqlite3 database/gestion.db
+# OU, sur une base existante déjà installée :
+php runway migrate
+composer start
+# → http://localhost:8000
+```
+
+`database/gestion.db` est la base active (voir `app/config/config.php`). `database/database.sqlite` n'est pas utilisé.
+
+### Comptes de démonstration
+
+| Rôle | E-mail | Mot de passe |
+|------|--------|--------------|
+| Administrateur | `admin@taxibrousse.mg` | `admin123` |
+| Gestionnaire | `gestion@taxibrousse.mg` | `gest123` |
+| Client | `client@taxibrousse.mg` | `client123` |
+
+Les comptes peuvent aussi être créés depuis `/inscription`. Les mots de passe sont hachés (`password_hash`).
+
+### Parcours principal
+
+1. `/trajets` — catalogue public avec recherche différée, tri et filtres (région, catégorie de véhicule).
+2. `/trajets/@id` — détail d'un trajet, tarif, places libres et départs à venir.
+3. `/reservation` — choix de la région, province, gare, date, départ puis des places ( navigation conservée dans l'URL).
+4. `/mes-reservations` et `/mes-reservations/@id` — suivi client, annulation et retrait de la liste.
+5. `/admin/dashboard` — indicateurs du jour, CA confirmé et graphique d'évolution (période au choix).
+6. `/admin/trajets`, `/admin/types`, `/admin/reservations` — administration, archivage (`deleted_at`) et suppression définitive.
+7. `/profil` et `/profil/mot-de-passe` — modification des informations et du mot de passe (le rôle n'est jamais accepté depuis un formulaire).
+
+Les routes dynamiques utilisent la syntaxe Flight v3 `@id` (par exemple `/trajets/@id`) : le format `{id}` n'est pas reconnu par le routeur installé.
+
+### Vues
+
+Les vues de **cette application** sont des templates PHP natifs (`flight\template\View`) sous `app/views/`, avec un layout commun `app/views/layout.php`. C'est le pattern réel du dépôt ; la documentation générique du squelette parle de Twig, mais aucune correspondance Twig n'est enregistrée ici. Les nouvelles pages suivent donc le pattern existant (`ob_start()` + `require layout.php`).
+
+### Vérification
+
+```bash
+composer check   # PHPUnit + PHPStan niveau 8
+```
+
+La charte, les maquettes et la note de recherche sont dans `docs/`.
+
+---
+
 ## Project structure
 
 ```

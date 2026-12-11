@@ -16,21 +16,34 @@ class LayoutViewTest extends TestCase
         $this->assertStringNotContainsString('aria-disabled="true">Réserver', $html);
     }
 
-    public function testAuthenticatedNavigationKeepsAdminLinks(): void
+    public function testManagerNavigationKeepsAdminLinks(): void
     {
-        $html = $this->renderLayout(true);
+        $html = $this->renderLayout(true, 'gestionnaire');
 
         $this->assertStringContainsString('<a href="/reservation">Réserver</a>', $html);
         $this->assertStringContainsString('href="/admin/trajets"', $html);
         $this->assertStringContainsString('href="/admin/types"', $html);
+        $this->assertStringContainsString('href="/admin/dashboard"', $html);
+        $this->assertStringContainsString('/deconnexion', $html);
     }
 
-    private function renderLayout(bool $isAuthenticated): string
+    public function testRegularUserDoesNotSeeAdminLinksOrLogoutForm(): void
+    {
+        $html = $this->renderLayout(true, 'user');
+
+        $this->assertStringNotContainsString('href="/admin/trajets"', $html);
+        $this->assertStringContainsString('href="/profil"', $html);
+        $this->assertStringContainsString('/deconnexion', $html);
+    }
+
+    private function renderLayout(bool $isAuthenticated, string $role = ''): string
     {
         $title = 'Test';
         $base_url = '/';
         $csp_nonce = 'test-nonce';
         $is_authenticated = $isAuthenticated;
+        $user_role = $role;
+        $logout_csrf_token = 'logout-token';
         $body_class = '';
         $extra_head = '';
         $content = '<p>contenu</p>';

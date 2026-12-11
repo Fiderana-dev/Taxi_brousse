@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Trajet;
+use App\Utils\Flash;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -14,20 +15,31 @@ class TrajetController
     private Engine $app;
     private Trajet $trajets;
     private Session $session;
+    private Flash $flashService;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Flash $flash = null)
     {
         $this->app = $app;
         $this->trajets = new Trajet($db);
         $this->session = $session;
+        $this->flashService = $flash ?? new Flash($session);
     }
 
     public function index(): void
     {
+        $archives = $this->app->request()->query['archives'] ?? null;
+        $showArchived = is_string($archives) && $archives === '1';
         $this->app->render('admin/trajets/index', [
-            'trajets' => $this->trajets->listWithDetails(),
+            'trajets' => $this->trajets->listWithDetails($showArchived),
+            'archives' => $showArchived,
             'success' => $this->flash('trajets_success'),
+            'error' => $this->flash('trajets_error'),
+            'csrf_token' => $this->csrfToken(),
             'is_authenticated' => true,
+            'breadcrumbs' => [
+                ['label' => 'Administration', 'url' => '/admin/dashboard'],
+                ['label' => 'Trajets'],
+            ],
         ]);
     }
 
@@ -78,17 +90,16 @@ class TrajetController
         $this->app->redirect('/admin/trajets/' . $id);
     }
 
-    /** @param array<string,mixed> $params */
-    public function show(array $params): void
+    /** @param mixed $params */
+    public function show($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
-        $details = $this->trajets->details($id);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
+        $details = $this->trajets->details($id, true);
         if ($details === null) {
             $this->app->halt(404, 'Trajet introuvable');
             return;
         }
-        $csrf = bin2hex(random_bytes(32));
-        $this->session->set('admin_trajets_csrf', $csrf);
+        $csrf = $this->csrfToken();
         $this->app->render('admin/trajets/show', [
             'trajet' => $details,
             'tarifs' => $this->trajets->fareHistory($id),
@@ -97,13 +108,18 @@ class TrajetController
             'success' => $this->flash('trajets_success'),
             'is_authenticated' => true,
             'csrf_token' => $csrf,
+            'breadcrumbs' => [
+                ['label' => 'Administration', 'url' => '/admin/dashboard'],
+                ['label' => 'Trajets', 'url' => '/admin/trajets'],
+                ['label' => 'Trajet n° ' . $id],
+            ],
         ]);
     }
 
-    /** @param array<string,mixed> $params */
-    public function edit(array $params): void
+    /** @param mixed $params */
+    public function edit($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
         $details = $this->trajets->details($id);
         if ($details === null) {
             $this->app->halt(404, 'Trajet introuvable');
@@ -118,10 +134,10 @@ class TrajetController
         ], 200);
     }
 
-    /** @param array<string,mixed> $params */
-    public function update(array $params): void
+    /** @param mixed $params */
+    public function update($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
         $details = $this->trajets->details($id);
         if ($details === null) {
             $this->app->halt(404, 'Trajet introuvable');
@@ -173,26 +189,75 @@ class TrajetController
         $this->app->redirect('/admin/trajets/' . $id);
     }
 
-    /** @param array<string,mixed> $params */
-    public function destroy(array $params): void
+    /**
+     * Suppression normale : archivage logique, les départs et réservations restent intacts.
+     *
+     * @param mixed $params
+     */
+    public function destroy($params): void
     {
-        $id = (int) ($params['id'] ?? 0);
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
         $data = $this->app->request()->data;
         if (!$this->validCsrf($data['csrf_token'] ?? null, 'admin_trajets_csrf')) {
             $this->session->set('trajets_error', 'La session du formulaire a expiré.');
             $this->app->redirect('/admin/trajets/' . $id);
             return;
         }
+        $this->session->delete('admin_trajets_csrf');
+        if (!$this->trajets->softDelete($id)) {
+            $this->session->set('trajets_error', 'Ce trajet est déjà archivé ou introuvable.');
+            $this->app->redirect('/admin/trajets/' . $id);
+            return;
+        }
+        $this->session->set('trajets_success', 'Trajet archivé. Il n’apparaît plus dans les listes ni dans le catalogue.');
+        $this->app->redirect('/admin/trajets');
+    }
+
+    /** @param mixed $params */
+    public function restore($params): void
+    {
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null, 'admin_trajets_csrf')) {
+            $this->session->set('trajets_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/trajets?archives=1');
+            return;
+        }
+        $this->trajets->restore($id);
+        $this->session->set('trajets_success', 'Trajet restauré.');
+        $this->app->redirect('/admin/trajets/' . $id);
+    }
+
+    /**
+     * Suppression définitive réservée à l'administrateur (route déjà protégée
+     * par AdminAuthMiddleware) : blocage si des données liées existent encore.
+     *
+     * @param mixed $params
+     */
+    public function destroyPermanently($params): void
+    {
+        $id = (int) (is_array($params) ? ($params['id'] ?? 0) : $params);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null, 'admin_trajets_csrf')) {
+            $this->session->set('trajets_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/trajets/' . $id);
+            return;
+        }
+        $details = $this->trajets->details($id, true);
+        if ($details === null) {
+            $this->app->halt(404, 'Trajet introuvable');
+            return;
+        }
         $dependencies = $this->trajets->deletionDependencies($id);
         if ($dependencies['departures'] > 0 || $dependencies['reservations'] > 0 || $dependencies['payments'] > 0) {
-            $this->session->set('trajets_error', 'Suppression impossible : ce trajet possède ' . $dependencies['departures']
-                . ' départ(s), ' . $dependencies['reservations'] . ' réservation(s) et ' . $dependencies['payments'] . ' paiement(s).');
+            $this->session->set('trajets_error', 'Suppression définitive impossible : ce trajet possède ' . $dependencies['departures']
+                . ' départ(s), ' . $dependencies['reservations'] . ' réservation(s) et ' . $dependencies['payments'] . ' paiement(s). Archivez-le plutôt.');
             $this->app->redirect('/admin/trajets/' . $id);
             return;
         }
         $this->session->delete('admin_trajets_csrf');
         $this->trajets->deleteRoute($id);
-        $this->session->set('trajets_success', 'Trajet supprimé avec succès.');
+        $this->session->set('trajets_success', 'Trajet supprimé définitivement.');
         $this->app->redirect('/admin/trajets');
     }
 
@@ -202,15 +267,26 @@ class TrajetController
         if ($status !== 200) {
             $this->app->response()->status($status);
         }
-        $csrf = bin2hex(random_bytes(32));
-        $this->session->set('admin_trajets_csrf', $csrf);
+        $csrf = $this->csrfToken();
         $this->app->render($view, [
             'error' => $error,
             'old' => $old,
             'gares' => $this->trajets->stations(),
             'csrf_token' => $csrf,
             'is_authenticated' => true,
+            'breadcrumbs' => [
+                ['label' => 'Administration', 'url' => '/admin/dashboard'],
+                ['label' => 'Trajets', 'url' => '/admin/trajets'],
+                ['label' => isset($old['id']) && (int) $old['id'] > 0 ? 'Modifier' : 'Nouveau trajet'],
+            ],
         ]);
+    }
+
+    private function csrfToken(): string
+    {
+        $csrf = bin2hex(random_bytes(32));
+        $this->session->set('admin_trajets_csrf', $csrf);
+        return $csrf;
     }
 
     private function validCsrf(mixed $token, string $key): bool
@@ -226,11 +302,6 @@ class TrajetController
 
     private function flash(string $key): ?string
     {
-        $value = $this->session->get($key);
-        if (is_string($value)) {
-            $this->session->delete($key);
-            return $value;
-        }
-        return null;
+        return $this->flashService->get($key);
     }
 }

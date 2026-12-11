@@ -11,6 +11,7 @@ use flight\database\SimplePdo;
  * @property int $id_type_voiture
  * @property string $libele
  * @property int $nombre_place_voiture
+ * @property string|null $deleted_at
  */
 class TypeVoiture extends ActiveRecord
 {
@@ -25,28 +26,31 @@ class TypeVoiture extends ActiveRecord
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function listWithVehicleCount(): array
+    public function listWithVehicleCount(bool $includeDeleted = false): array
     {
+        $where = $includeDeleted ? '' : 'WHERE tv.deleted_at IS NULL';
         return $this->db->runQuery(
             'SELECT tv.id_type_voiture, tv.libele, tv.nombre_place_voiture,
-                    COUNT(v.id_voiture) AS nombre_voitures
+                    tv.deleted_at, COUNT(v.id_voiture) AS nombre_voitures
              FROM type_voiture tv
              LEFT JOIN voiture v ON v.id_type_voiture = tv.id_type_voiture
-             GROUP BY tv.id_type_voiture, tv.libele, tv.nombre_place_voiture
+             ' . $where . '
+             GROUP BY tv.id_type_voiture, tv.libele, tv.nombre_place_voiture, tv.deleted_at
              ORDER BY tv.libele'
         )->fetchAll();
     }
 
     /** @return array<string,mixed>|null */
-    public function details(int $id): ?array
+    public function details(int $id, bool $includeDeleted = false): ?array
     {
+        $where = $includeDeleted ? '' : 'AND tv.deleted_at IS NULL';
         $row = $this->db->runQuery(
             'SELECT tv.id_type_voiture, tv.libele, tv.nombre_place_voiture,
-                    COUNT(v.id_voiture) AS nombre_voitures
+                    tv.deleted_at, COUNT(v.id_voiture) AS nombre_voitures
              FROM type_voiture tv
              LEFT JOIN voiture v ON v.id_type_voiture = tv.id_type_voiture
-             WHERE tv.id_type_voiture = ?
-             GROUP BY tv.id_type_voiture, tv.libele, tv.nombre_place_voiture', [$id]
+             WHERE tv.id_type_voiture = ? ' . $where . '
+             GROUP BY tv.id_type_voiture, tv.libele, tv.nombre_place_voiture, tv.deleted_at', [$id]
         )->fetch();
         return is_array($row) ? $row : null;
     }
@@ -62,7 +66,8 @@ class TypeVoiture extends ActiveRecord
 
     public function typeExists(string $name, ?int $excludeId = null): bool
     {
-        $sql = 'SELECT COUNT(*) AS total FROM type_voiture WHERE lower(libele) = lower(?)';
+        $sql = 'SELECT COUNT(*) AS total FROM type_voiture
+                WHERE lower(libele) = lower(?) AND deleted_at IS NULL';
         $params = [$name];
         if ($excludeId !== null) {
             $sql .= ' AND id_type_voiture <> ?';
@@ -100,5 +105,26 @@ class TypeVoiture extends ActiveRecord
     {
         $this->db->runQuery('DELETE FROM type_voiture WHERE id_type_voiture = ?', [$id]);
         return true;
+    }
+
+    /** Suppression normale : la catégorie disparaît des listes, ses véhicules restent intacts. */
+    public function softDelete(int $id): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE type_voiture SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id_type_voiture = ? AND deleted_at IS NULL',
+            [$id]
+        );
+        return $row->rowCount() > 0;
+    }
+
+    public function restore(int $id): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE type_voiture SET deleted_at = NULL
+             WHERE id_type_voiture = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $row->rowCount() > 0;
     }
 }

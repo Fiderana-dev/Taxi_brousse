@@ -1,0 +1,7 @@
+# Copie locale vide / vestige de configuration (la base active est database/gestion.db)
+/database/database.sqlite
+
+# Logs et cache générés à l'exécution
+/app/log/*.log
+/app/cache/*
+!/app/cache/.gitkeep

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\Flash;
 use flight\Engine;
 use flight\Session;
 
@@ -15,10 +16,14 @@ class HomeController
     /** @var Session */
     private $session;
 
-    public function __construct(Engine $app, Session $session)
+    /** @var Flash */
+    private $flash;
+
+    public function __construct(Engine $app, Session $session, ?Flash $flash = null)
     {
         $this->app = $app;
         $this->session = $session;
+        $this->flash = $flash ?? new Flash($session);
     }
 
     public function index(): void
@@ -26,6 +31,7 @@ class HomeController
         $this->app->render('welcome', [
             'is_authenticated' => is_int($this->session->get('user_id'))
                 && $this->session->get('user_id') > 0,
+            'flash_success' => $this->flash->get('deconnexion_success'),
         ]);
     }
 }

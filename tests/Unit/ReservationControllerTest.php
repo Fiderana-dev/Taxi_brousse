@@ -39,7 +39,8 @@ class ReservationControllerTest extends TestCase
             'CREATE TABLE trajet (
                 id_trajet INTEGER PRIMARY KEY,
                 id_gare_routier_depart INTEGER NOT NULL,
-                id_gare_routier_destinateur INTEGER NOT NULL
+                id_gare_routier_destinateur INTEGER NOT NULL,
+                deleted_at TEXT
             )'
         );
         $this->db->exec(
@@ -87,7 +88,8 @@ class ReservationControllerTest extends TestCase
                 nombre_place_reservation INTEGER NOT NULL,
                 montant_reservation NUMERIC NOT NULL,
                 statut_reservation TEXT NOT NULL,
-                expires_at TEXT
+                expires_at TEXT,
+                deleted_at TEXT
             )'
         );
         $this->db->exec(

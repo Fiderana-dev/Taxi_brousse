@@ -34,7 +34,8 @@ class DestinationControllerTest extends TestCase
                 id_trajet INTEGER PRIMARY KEY,
                 id_gare_routier_depart INTEGER NOT NULL,
                 id_gare_routier_destinateur INTEGER NOT NULL,
-                distance INTEGER NOT NULL DEFAULT 0
+                distance INTEGER NOT NULL DEFAULT 0,
+                deleted_at TEXT
             )'
         );
         $this->db->exec(
