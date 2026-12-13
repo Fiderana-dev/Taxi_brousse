@@ -10,8 +10,11 @@
 use App\Controller\AdminReservationController;
 use App\Controller\CatalogueController;
 use App\Controller\DashboardController;
+use App\Controller\JournalController;
 use App\Controller\MesReservationsController;
+use App\Controller\MotDePasseOublieController;
 use App\Controller\ProfilController;
+use App\Controller\VerificationEmailController;
 use App\Features\Admin\Controller\AdminController;
 use App\Features\Admin\Middleware\AdminAuthMiddleware;
 use App\Features\Authentication\Controller\ConnexionController;
@@ -22,6 +25,7 @@ use App\Features\Payment\Controller\PaiementController;
 use App\Features\Reservation\Controller\ReservationController;
 use App\Features\Trips\Controller\TrajetController;
 use App\Features\VehicleTypes\Controller\TypeVoitureController;
+use App\Middleware\EmailVerifiedMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -33,12 +37,24 @@ $router->group('', function (Router $router) {
     $router->get('/inscription', [InscriptionController::class, 'index']);
     $router->post('/inscription', [InscriptionController::class, 'register']);
 
-    $router->get('/reservation', [ReservationController::class, 'index']);
-    $router->post('/reservation/places', [ReservationController::class, 'selectSeats']);
-    $router->get('/destinations', [DestinationController::class, 'index']);
+    // Niveau 3 — mot de passe oublié et vérification de l'e-mail
+    $router->get('/mot-de-passe-oublie', [MotDePasseOublieController::class, 'index']);
+    $router->post('/mot-de-passe-oublie', [MotDePasseOublieController::class, 'request']);
+    $router->get('/mot-de-passe-reinitialiser/@token', [MotDePasseOublieController::class, 'resetForm']);
+    $router->post('/mot-de-passe-reinitialiser/@token', [MotDePasseOublieController::class, 'reset']);
+    $router->get('/verification-email', [VerificationEmailController::class, 'index']);
+    $router->post('/verification-email/renvoyer', [VerificationEmailController::class, 'resend']);
+    $router->get('/email/verifier/@token', [VerificationEmailController::class, 'verify']);
 
-    $router->get('/paiement', [PaiementController::class, 'index']);
-    $router->post('/paiement', [PaiementController::class, 'submit']);
+    // Réservation et paiement : e-mail vérifié obligatoire pour les comptes clients.
+    $router->group('', function (Router $router) {
+        $router->get('/reservation', [ReservationController::class, 'index']);
+        $router->post('/reservation/places', [ReservationController::class, 'selectSeats']);
+        $router->get('/paiement', [PaiementController::class, 'index']);
+        $router->post('/paiement', [PaiementController::class, 'submit']);
+    }, [EmailVerifiedMiddleware::class]);
+
+    $router->get('/destinations', [DestinationController::class, 'index']);
 
     $router->get('/trajets', [CatalogueController::class, 'index']);
     $router->get('/trajets/@id', [CatalogueController::class, 'show']);
@@ -64,6 +80,7 @@ $router->group('', function (Router $router) {
 
 $router->group('/admin', function (Router $router) {
     $router->get('/dashboard', [DashboardController::class, 'index']);
+    $router->get('/journal', [JournalController::class, 'index']);
 
     $router->get('/trajets', [TrajetController::class, 'index']);
     $router->get('/trajets/nouveau', [TrajetController::class, 'create']);

@@ -1,6 +1,9 @@
 -- Données de démonstration — TransNosy (taxi-brousse).
 -- À appliquer après schema.sql. INSERT OR IGNORE : rejouable sans doublon.
 -- Comptes : admin@taxibrousse.mg / admin123 · gestion@taxibrousse.mg / gest123 · client@taxibrousse.mg / client123
+-- Le compte client de démo est vérifié (email_verified_at renseigné) : les
+-- nouveaux comptes créés via /inscription ne le sont pas tant que le lien
+-- envoyé dans app/log/mail.log n'a pas été ouvert.
 
 PRAGMA foreign_keys = ON;
 
@@ -10,10 +13,10 @@ INSERT OR IGNORE INTO admin (id_admin, nom_admin, email_admin, mdp_admin) VALUES
 
 INSERT OR IGNORE INTO utilisateur
     (id_utilisateur, date_inscription, nom_utilisateur, email_utilisateur,
-     telephone_utilisateur, mdp_utilisateur, status_utilisateur)
+     telephone_utilisateur, mdp_utilisateur, status_utilisateur, email_verified_at)
 VALUES
     (1, CURRENT_DATE, 'Rakoto Client', 'client@taxibrousse.mg', '0320000001',
-     '$2y$10$ZUkOVtPeji3XYM/R2SBcqe/bQjk1B5P0mI3fviadImUyUdj20Ceaq', 1);
+     '$2y$10$ZUkOVtPeji3XYM/R2SBcqe/bQjk1B5P0mI3fviadImUyUdj20Ceaq', 1, CURRENT_TIMESTAMP);
 
 INSERT OR IGNORE INTO type_voiture (id_type_voiture, libele, nombre_place_voiture) VALUES
     (1, 'Starex', 9),

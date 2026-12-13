@@ -20,6 +20,21 @@ ob_start();
     <?php if ($success !== ''): ?><p role="status"><span aria-hidden="true">✔</span> <?= $escape($success) ?></p><?php endif; ?>
     <p>Rôle actuel : <span class="badge badge--ok"><?= $escape($role) ?></span> (non modifiable depuis ce formulaire).</p>
 
+    <?php if (!$isAdmin): ?>
+        <?php $emailVerified = isset($email_verified) && $email_verified === true; ?>
+        <?php $pendingEmail = isset($pending_email) && is_string($pending_email) ? $pending_email : ''; ?>
+        <p>
+            E-mail :
+            <span class="badge <?= $emailVerified ? 'badge--ok' : 'badge--warn' ?>">
+                <?= $emailVerified ? 'vérifié' : 'à vérifier' ?>
+            </span>
+            <a href="<?= $escape($base_url . 'verification-email') ?>">Gérer la vérification</a>
+        </p>
+        <?php if ($pendingEmail !== ''): ?>
+            <p class="meta">Adresse en attente de confirmation : <?= $escape($pendingEmail) ?>. L’ancienne adresse reste active.</p>
+        <?php endif; ?>
+    <?php endif; ?>
+
     <form method="post" action="<?= $escape($base_url . 'profil') ?>" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $escape($csrf) ?>">
         <?php if (isset($errors['form'])): ?><p role="alert"><span aria-hidden="true">⚠</span> <?= $escape($errors['form']) ?></p><?php endif; ?>

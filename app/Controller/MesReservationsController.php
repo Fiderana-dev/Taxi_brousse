@@ -106,6 +106,7 @@ class MesReservationsController
 
         $this->app->render('reservations/show', [
             'reservation' => $reservation,
+            'status_history' => $this->reservations->statusHistory((int) $reservation['id_reservation']),
             'success' => $this->flash->get('reservations_success'),
             'error' => $this->flash->get('reservations_error'),
             'csrf_token' => $this->csrfToken(),

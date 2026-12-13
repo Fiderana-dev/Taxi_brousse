@@ -51,12 +51,18 @@ class ProfilAndLogoutControllerTest extends TestCase
         $app->expects($this->once())->method('redirect')->with('/profil');
         (new ProfilController($app, $this->db, $this->session, $this->flash))->update();
 
-        $row = $this->db->runQuery('SELECT nom_utilisateur, email_utilisateur, telephone_utilisateur FROM utilisateur WHERE id_utilisateur = 1')->fetch();
+        $row = $this->db->runQuery(
+            'SELECT nom_utilisateur, email_utilisateur, telephone_utilisateur, pending_email
+             FROM utilisateur WHERE id_utilisateur = 1'
+        )->fetch();
         $this->assertIsArray($row);
         $this->assertSame('Nouveau Nom', $row['nom_utilisateur']);
-        $this->assertSame('nouveau@example.com', $row['email_utilisateur']);
+        // Nouvelle adresse en attente : l'ancienne reste active jusqu'à vérification.
+        $this->assertSame('clienta@example.com', $row['email_utilisateur']);
+        $this->assertSame('nouveau@example.com', $row['pending_email']);
         $this->assertSame('0329999999', $row['telephone_utilisateur']);
         $this->assertSame('user', $this->session->get('role'));
+        $this->assertFalse($this->session->get('email_verified'));
 
         $invalid = $this->createApp([], [
             'csrf_token' => 'jeton',

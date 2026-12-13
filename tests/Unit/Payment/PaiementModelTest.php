@@ -28,7 +28,9 @@ class PaiementModelTest extends TestCase
     {
         $this->db = new SimplePdo('sqlite::memory:');
         $this->db->exec('PRAGMA foreign_keys = ON');
-        $this->applySqlFile(dirname(__DIR__, 3) . '/database/taxi_brousse.sql');
+        // Schéma canonique (niveau 2 + niveau 3) : statuts 'valide'/'refusé'
+        // et table journal_actions sont présents.
+        $this->applySqlFile(dirname(__DIR__, 3) . '/database/schema.sql');
 
         $this->db->exec(
             "INSERT INTO utilisateur

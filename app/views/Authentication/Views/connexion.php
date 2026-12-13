@@ -30,6 +30,7 @@ ob_start();
     <p>Vous n’avez pas encore de compte ?
         <a href="<?= $escape($base_url) ?>inscription">Créer un compte</a>
     </p>
+    <p><a href="<?= $escape($base_url) ?>mot-de-passe-oublie">Mot de passe oublié ?</a></p>
 </section>
 <?php
 $content = (string) ob_get_clean();

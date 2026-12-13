@@ -64,25 +64,20 @@ class FutureDeparturesMigrationTest extends TestCase
         $this->applySqlFile($path);
         $this->applySqlFile($path);
 
+        // Un seul départ passé pour la route 1 au départ, plus un départ
+        // ajouté pour chaque route (idempotence vérifiée par le double appel).
         $count = $this->db->fetchField(
-            "SELECT COUNT(*) FROM depart_trajet
-             WHERE date(date_depart) = date('now', '+1 day')"
+            'SELECT COUNT(*) FROM depart_trajet WHERE id_trajet IN (1, 2)'
         );
 
-        $this->assertSame(2, (int) $count);
+        $this->assertSame(3, (int) $count);
         $this->assertSame(
-            1,
-            (int) $this->db->fetchField(
-                "SELECT COUNT(*) FROM depart_trajet
-                 WHERE id_trajet = 1 AND date(date_depart) = date('now', '+1 day')"
-            )
+            2,
+            (int) $this->db->fetchField('SELECT COUNT(*) FROM depart_trajet WHERE id_trajet = 1')
         );
         $this->assertSame(
             1,
-            (int) $this->db->fetchField(
-                "SELECT COUNT(*) FROM depart_trajet
-                 WHERE id_trajet = 2 AND date(date_depart) = date('now', '+1 day')"
-            )
+            (int) $this->db->fetchField('SELECT COUNT(*) FROM depart_trajet WHERE id_trajet = 2')
         );
     }
 

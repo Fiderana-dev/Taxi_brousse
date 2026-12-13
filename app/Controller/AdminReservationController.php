@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Reservation;
+use App\Utils\Audit;
 use App\Utils\Flash;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -25,12 +26,27 @@ class AdminReservationController
     /** @var Flash */
     private $flash;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session, Flash $flash)
-    {
+    /** @var Audit */
+    private $audit;
+
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        Flash $flash,
+        ?Audit $audit = null
+    ) {
         $this->app = $app;
         $this->reservations = new Reservation($db);
         $this->session = $session;
         $this->flash = $flash;
+        $this->audit = $audit ?? new Audit($db);
+    }
+
+    private function actorId(): ?int
+    {
+        $id = $this->session->get('user_id');
+        return is_int($id) && $id > 0 ? $id : null;
     }
 
     public function index(): void
@@ -93,6 +109,7 @@ class AdminReservationController
 
         $this->app->render('admin/reservations/show', [
             'reservation' => $reservation,
+            'status_history' => $this->reservations->statusHistory((int) $reservation['id_reservation']),
             'success' => $this->flash->get('admin_reservations_success'),
             'error' => $this->flash->get('admin_reservations_error'),
             'csrf_token' => $this->csrfToken(),
@@ -113,10 +130,11 @@ class AdminReservationController
             $this->fail('Action refusée : formulaire expiré.', '/admin/reservations');
             return;
         }
-        if (!$this->reservations->confirm($id)) {
+        if (!$this->reservations->confirm($id, $this->actorId())) {
             $this->fail('Seules les réservations en attente peuvent être confirmées.', '/admin/reservations/' . $id);
             return;
         }
+        $this->audit->log($this->actorId(), 'reservation_confirmed', 'reservation:' . $id);
         $this->reservations->syncTotals($id);
         $this->flash->set('admin_reservations_success', 'Réservation confirmée. Le total a été recalculé.');
         $this->app->redirect('/admin/reservations/' . $id);
@@ -135,6 +153,7 @@ class AdminReservationController
             return;
         }
         $this->reservations->syncTotals($id);
+        $this->audit->log($this->actorId(), 'reservation_cancelled', 'reservation:' . $id);
         $this->flash->set('admin_reservations_success', 'Réservation annulée par le gestionnaire.');
         $this->app->redirect('/admin/reservations/' . $id);
     }
@@ -155,6 +174,7 @@ class AdminReservationController
             $this->fail('Réservation introuvable.', '/admin/reservations');
             return;
         }
+        $this->audit->log($this->actorId(), 'reservation_soft_deleted', 'reservation:' . $id);
         $this->flash->set('admin_reservations_success', 'Réservation archivée (suppression logique).');
         $this->app->redirect('/admin/reservations');
     }
@@ -171,6 +191,7 @@ class AdminReservationController
             $this->fail('Réservation introuvable.', '/admin/reservations');
             return;
         }
+        $this->audit->log($this->actorId(), 'reservation_hard_deleted', 'reservation:' . $id);
         $this->flash->set('admin_reservations_success', 'Réservation supprimée définitivement avec ses lignes et paiements.');
         $this->app->redirect('/admin/reservations');
     }

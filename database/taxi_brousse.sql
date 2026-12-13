@@ -23,8 +23,7 @@ CREATE TABLE admin (
 CREATE TABLE type_voiture (
     id_type_voiture INTEGER PRIMARY KEY AUTOINCREMENT,
     libele VARCHAR(100) NOT NULL,
-    nombre_place_voiture INTEGER NOT NULL,
-    deleted_at TEXT
+    nombre_place_voiture INTEGER NOT NULL
 );
 
 -- TABLE VOITURE
@@ -49,7 +48,6 @@ CREATE TABLE trajet (
     id_gare_routier_depart INTEGER NOT NULL,
     id_gare_routier_destinateur INTEGER NOT NULL,
     distance INTEGER,
-    deleted_at TEXT,
 
     FOREIGN KEY (id_gare_routier_depart)
         REFERENCES gare_routier(id_gare_routier),
@@ -104,7 +102,6 @@ CREATE TABLE reservation (
     statut_reservation VARCHAR(30) NOT NULL DEFAULT 'en attente'
         CHECK(statut_reservation IN ('en attente', 'confirmée', 'annulée', 'expirée')),
     expires_at TEXT,
-    deleted_at TEXT,
 
     FOREIGN KEY (id_utilisateur)
         REFERENCES utilisateur(id_utilisateur),
@@ -121,10 +118,7 @@ CREATE TABLE paiement (
     date_paiement DATETIME DEFAULT CURRENT_TIMESTAMP,
     mode_paiement VARCHAR(30),
     statut_paiement VARCHAR(30) NOT NULL DEFAULT 'en attente'
-        CHECK(statut_paiement IN (
-            'en attente', 'valide', 'refusé', 'remboursé',
-            'confirmé', 'échoué', 'annulé'
-        )),
+        CHECK(statut_paiement IN ('en attente', 'confirmé', 'échoué', 'annulé', 'remboursé')),
 
     FOREIGN KEY (id_reservation)
         REFERENCES reservation(id_reservation)
@@ -150,10 +144,6 @@ CREATE TABLE detail_reservation (
         REFERENCES place_voiture(id_place_voiture),
 
     UNIQUE (id_reservation, id_place_voiture)
-);
+); 
 
--- Indexes des filtres et du tableau de bord (niveau 2).
-CREATE INDEX IF NOT EXISTS idx_trajet_deleted_at ON trajet(deleted_at);
-CREATE INDEX IF NOT EXISTS idx_type_voiture_deleted_at ON type_voiture(deleted_at);
-CREATE INDEX IF NOT EXISTS idx_reservation_deleted_at ON reservation(deleted_at);
-CREATE INDEX IF NOT EXISTS idx_reservation_status_date ON reservation(statut_reservation, date_reservation);
+

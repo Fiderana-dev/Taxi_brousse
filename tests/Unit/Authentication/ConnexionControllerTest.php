@@ -33,7 +33,18 @@ class ConnexionControllerTest extends TestCase
                 nom_utilisateur TEXT NOT NULL,
                 email_utilisateur TEXT NOT NULL UNIQUE,
                 mdp_utilisateur TEXT NOT NULL,
-                status_utilisateur INTEGER NOT NULL DEFAULT 1
+                status_utilisateur INTEGER NOT NULL DEFAULT 1,
+                email_verified_at TEXT NULL
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE journal_actions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_utilisateur INTEGER NULL,
+                action TEXT NOT NULL,
+                cible TEXT NOT NULL,
+                details TEXT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 

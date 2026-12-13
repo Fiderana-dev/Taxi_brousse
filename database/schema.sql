@@ -8,7 +8,13 @@ CREATE TABLE utilisateur (
     email_utilisateur VARCHAR(50) NOT NULL UNIQUE,
     telephone_utilisateur VARCHAR(20) NOT NULL,
     mdp_utilisateur VARCHAR(255) NOT NULL,
-    status_utilisateur INTEGER DEFAULT 1
+    status_utilisateur INTEGER DEFAULT 1,
+    email_verified_at TEXT NULL,
+    pending_email VARCHAR(50) NULL,
+    verification_token_hash TEXT NULL,
+    verification_expires_at TEXT NULL,
+    reset_token_hash TEXT NULL,
+    reset_expires_at TEXT NULL
 );
 
 -- TABLE ADMIN
@@ -121,7 +127,7 @@ CREATE TABLE paiement (
     date_paiement DATETIME DEFAULT CURRENT_TIMESTAMP,
     mode_paiement VARCHAR(30),
     statut_paiement VARCHAR(30) NOT NULL DEFAULT 'en attente'
-        CHECK(statut_paiement IN ('en attente', 'confirmé', 'échoué', 'annulé', 'remboursé')),
+        CHECK(statut_paiement IN ('en attente', 'valide', 'refusé', 'confirmé', 'échoué', 'annulé', 'remboursé')),
 
     FOREIGN KEY (id_reservation)
         REFERENCES reservation(id_reservation)
@@ -154,3 +160,40 @@ CREATE INDEX IF NOT EXISTS idx_trajet_deleted_at ON trajet(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_type_voiture_deleted_at ON type_voiture(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_reservation_deleted_at ON reservation(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_reservation_status_date ON reservation(statut_reservation, date_reservation);
+
+-- Niveau 3, partie 1 : sécurité des comptes et traçabilité.
+CREATE TABLE IF NOT EXISTS password_reset_attempt (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT NOT NULL,
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_password_reset_attempt_email ON password_reset_attempt(email_hash, requested_at);
+
+CREATE TABLE IF NOT EXISTS verification_attempt (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT NOT NULL,
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_verification_attempt_email ON verification_attempt(email_hash, requested_at);
+
+CREATE TABLE IF NOT EXISTS journal_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_utilisateur INTEGER NULL,
+    action TEXT NOT NULL,
+    cible TEXT NOT NULL,
+    details TEXT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_journal_actions_date ON journal_actions(created_at);
+CREATE INDEX IF NOT EXISTS idx_journal_actions_user ON journal_actions(id_utilisateur, created_at);
+
+CREATE TABLE IF NOT EXISTS historique_statut_reservation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_reservation INTEGER NOT NULL,
+    ancien_statut TEXT NULL,
+    nouveau_statut TEXT NOT NULL,
+    change_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_acteur INTEGER NULL,
+    FOREIGN KEY (id_reservation) REFERENCES reservation(id_reservation)
+);
+CREATE INDEX IF NOT EXISTS idx_historique_statut_reservation ON historique_statut_reservation(id_reservation, change_at);
