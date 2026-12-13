@@ -1,7 +1,8 @@
-/* Destinations page — dark, card-based city browser. */
+/* Destinations — même thème clair bleu/orange que public/assets/theme.css.
+   Chargée après theme.css via $extra_head : les variables --* y sont définies. */
 
 body.dest-page {
-    background: #0b1220;
+    background: var(--soft);
 }
 
 body.dest-page main {
@@ -11,32 +12,42 @@ body.dest-page main {
 }
 
 .dest-wrap {
-    max-width: 1240px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 3rem 2rem 5rem;
+    padding: 3rem 1.5rem 4.5rem;
 }
 
 .dest-hero h1 {
-    margin: 0 0 1rem;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(2.5rem, 5vw, 4rem);
-    line-height: 1;
-    font-weight: 700;
-    color: #fff;
+    margin: 0 0 0.75rem;
+    color: var(--blue-950);
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    line-height: 1.05;
+    font-weight: 800;
     letter-spacing: -0.02em;
+}
+
+.dest-hero h1::after {
+    content: "";
+    display: block;
+    width: 4.5rem;
+    height: 4px;
+    margin-top: 1rem;
+    border-radius: 4px;
+    background: var(--orange);
 }
 
 .dest-hero p {
     margin: 0;
     max-width: 36rem;
-    color: #93a3bb;
+    color: var(--muted);
     font-size: 1.05rem;
 }
 
 .dest-label {
     margin: 2.25rem 0 0.8rem;
-    color: #7f90aa;
+    color: var(--orange-dark);
     font-size: 0.82rem;
+    font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
@@ -51,28 +62,29 @@ body.dest-page main {
 .dest-pill {
     display: inline-block;
     padding: 0.55rem 1.1rem;
-    border: 1px solid #263659;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    background: #1a2540;
-    color: #c6d3e8;
+    background: #fff;
+    color: var(--blue-800);
     font-size: 0.94rem;
+    font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .dest-pill:hover {
-    background: #243353;
-    color: #fff;
+    border-color: var(--orange);
+    color: var(--orange-dark);
     text-decoration: none;
 }
 
 .dest-pill.is-active {
-    background: #fff;
-    border-color: #fff;
-    color: #0b1220;
-    font-weight: 600;
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #fff;
+    font-weight: 700;
 }
 
 .dest-tools {
@@ -95,61 +107,63 @@ body.dest-page main {
     width: 1.1rem;
     height: 1.1rem;
     transform: translateY(-50%);
-    color: #8294b0;
+    color: var(--muted);
     pointer-events: none;
 }
 
 .dest-search input {
     width: 100%;
     padding: 0.75rem 1rem 0.75rem 2.7rem;
-    border: 1px solid #263659;
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: #1a2540;
-    color: #ecf2fb;
+    background: #fff;
+    color: var(--ink);
     font: inherit;
 }
 
 .dest-search input::placeholder {
-    color: #7f90aa;
+    color: #94a3b8;
 }
 
 .dest-search input:focus {
-    outline: 2px solid #3d8bfd;
-    outline-offset: 1px;
+    outline: none;
+    border-color: var(--blue-600);
+    box-shadow: 0 0 0 3px rgba(31, 111, 199, 0.18);
 }
 
 .dest-sorts {
     display: inline-flex;
     gap: 0.2rem;
     padding: 0.3rem;
-    border: 1px solid #263659;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    background: #101a2e;
+    background: #fff;
 }
 
 .dest-sort {
     padding: 0.5rem 1rem;
     border-radius: 999px;
-    color: #aab9d1;
+    color: var(--muted);
     font-size: 0.9rem;
+    font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
 }
 
 .dest-sort:hover {
-    color: #fff;
+    color: var(--blue-950);
     text-decoration: none;
 }
 
 .dest-sort.is-active {
-    background: #fff;
-    color: #0b1220;
-    font-weight: 600;
+    background: var(--blue-800);
+    color: #fff;
+    font-weight: 700;
 }
 
 .dest-count {
     margin: 1.5rem 0 1.1rem;
-    color: #8294b0;
+    color: var(--muted);
     font-size: 0.9rem;
 }
 
@@ -163,18 +177,21 @@ body.dest-page main {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid #263351;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--blue-800);
     border-radius: 14px;
-    background: #141e33;
+    background: #fff;
     color: inherit;
     text-decoration: none;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 8px 20px rgba(10, 38, 81, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-top-color 0.2s ease;
 }
 
 .dest-card:hover,
 .dest-card:focus-visible {
     transform: translateY(-4px);
-    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.35);
+    border-top-color: var(--orange);
+    box-shadow: var(--shadow);
     text-decoration: none;
 }
 
@@ -182,7 +199,7 @@ body.dest-page main {
     margin: 0;
     aspect-ratio: 4 / 3;
     overflow: hidden;
-    background: #1a2540;
+    background: var(--blue-100);
 }
 
 .dest-card__photo img {
@@ -200,16 +217,16 @@ body.dest-page main {
 .dest-card__title {
     margin: 0 0 0.25rem;
     padding-right: 1.5rem;
-    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--blue-950);
     font-size: 1.5rem;
     line-height: 1.2;
-    color: #fff;
+    font-weight: 800;
 }
 
 .dest-card__meta {
     margin: 0;
     padding-right: 1.5rem;
-    color: #93a3bb;
+    color: var(--muted);
     font-size: 0.88rem;
 }
 
@@ -217,11 +234,12 @@ body.dest-page main {
     display: inline-block;
     margin-top: 0.85rem;
     padding: 0.2rem 0.6rem;
-    border: 1px solid #34456a;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    background: #1e2b45;
-    color: #b7c6df;
+    background: var(--blue-100);
+    color: var(--blue-800);
     font-size: 0.68rem;
+    font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
 }
@@ -230,24 +248,25 @@ body.dest-page main {
     position: absolute;
     top: 1.5rem;
     right: 1.1rem;
-    color: #8294b0;
+    color: var(--orange);
 }
 
 .dest-empty {
     padding: 2rem;
-    border: 1px solid #263351;
+    border: 1px dashed var(--line);
     border-radius: 12px;
-    background: #141e33;
-    color: #93a3bb;
+    background: #fff;
+    color: var(--muted);
+    text-align: center;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
     .dest-wrap {
-        padding: 2rem 1.25rem 3rem;
+        padding: 2rem 1rem 3rem;
     }
 
     .dest-hero h1 {
-        font-size: 2.75rem;
+        font-size: 2.4rem;
     }
 
     .dest-search,
@@ -265,5 +284,16 @@ body.dest-page main {
         text-align: center;
         padding: 0.5rem 0.4rem;
         font-size: 0.82rem;
+    }
+}
+
+@media (max-width: 520px) {
+    .dest-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dest-pill {
+        font-size: 0.85rem;
+        padding: 0.45rem 0.85rem;
     }
 }
