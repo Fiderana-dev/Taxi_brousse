@@ -4,7 +4,7 @@
 INSERT INTO depart_trajet (id_trajet, id_voiture, date_depart, statut_depart)
 SELECT t.id_trajet,
        ((t.id_trajet - 1) % 10) + 1,
-       datetime('now', '+1 day', '+' || (6 + (t.id_trajet % 13)) || ' hours'),
+       date('now', '+1 day') || ' ' || printf('%02d:00:00', 6 + (t.id_trajet % 13)),
        'prevu'
 FROM trajet t
 WHERE NOT EXISTS (

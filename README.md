@@ -108,7 +108,19 @@ Les routes dynamiques utilisent la syntaxe Flight v3 `@id` (par exemple `/trajet
 
 ### Vues
 
-Les vues de **cette application** sont des templates PHP natifs (`flight\template\View`) sous `app/views/`, avec un layout commun `app/views/layout.php`. C'est le pattern réel du dépôt ; la documentation générique du squelette parle de Twig, mais aucune correspondance Twig n'est enregistrée ici. Les nouvelles pages suivent donc le pattern existant (`ob_start()` + `require layout.php`).
+Les vues de **cette application** sont des templates PHP natifs (`flight\template\View`) sous `app/views/`, avec un layout commun `app/views/layout.php`. C'est le pattern réel du dépôt ; la documentation générique du squelette parlait de Twig, mais aucune correspondance Twig n'est enregistrée ici. Les nouvelles pages suivent donc le pattern existant (`ob_start()` + `require layout.php`).
+
+### Niveau 3 — sécurité des comptes et traçabilité
+
+| Fonctionnalité | Route / fichier | Choix retenu |
+|---|---|---|
+| Mot de passe oublié | `/mot-de-passe-oublie`, `/mot-de-passe-reinitialiser/@token` | Jeton aléatoire de 32 octets, valable **30 minutes**, stocké **haché SHA-256**, à usage unique. Message identique que le compte existe ou non. Maximum 3 demandes par adresse et par heure (adresse stockée hachée). |
+| Vérification de l'e-mail | `/verification-email`, `/email/verifier/@token`, renvoi via `/verification-email/renvoyer` | Jeton valable **24 h**, haché en base, usage unique. Nouvelle adresse stockée dans `pending_email` jusqu'à confirmation ; l'ancienne reste active. Un compte non vérifié peut consulter le catalogue et le profil, mais **réserver et payer sont bloqués** (`EmailVerifiedMiddleware`). |
+| Envoi des liens | `App\Utils\Mailer` | **Envoi simulé** : le lien est écrit dans `app/log/mail.log` (hors `public/`, jamais journalisé en clair dans la base). Aucun SMTP configuré. |
+| Journal des actions sensibles | `/admin/journal`, `App\Utils\Audit`, table `journal_actions` | Connexions, échecs de connexion, déconnexions, demandes/fin de réinitialisation, vérifications, changement de mot de passe, modifications de profil, paiements et suppressions. |
+| Historique des statuts | table `historique_statut_reservation` | Ancien/nouveau statut, date, acteur. Visible dans le détail client et admin de chaque réservation. |
+
+Le schéma de référence `database/schema.sql` et le jeu `database/seed.sql` incluent ces colonnes/tables. Les migrations `20261213100000_level3_security.sql` (et sa variante MySQL) les appliquent sur une base existante via `php runway migrate`.
 
 ### Vérification
 
@@ -238,7 +250,7 @@ Only rely on commands that actually appear in `php runway --help` for your insta
 |---------|--------|------------------|
 | Framework | [flightphp/core](https://docs.flightphp.com) (`Engine`, `SimplePdo`) | Long-term Flight APIs |
 | DI | [Dice](https://docs.flightphp.com/en/v3/learn/dependency-injection-container) + Engine substitutions | Testable controllers; official DI pattern |
-| Views | [Twig](https://twig.symfony.com/) | Wide ecosystem; `$app->render()` is mapped to Twig |
+| Views | Flight's native PHP views (`flight\template\View`) | Templates under `app/views/`; `$app->render()` maps to `.php` |
 | Models | [ActiveRecord](https://docs.flightphp.com/awesome-plugins/active-record) | One model story |
 | DB connection | [`SimplePdo`](https://docs.flightphp.com/en/v3/learn/simple-pdo) | Preferred over deprecated PdoWrapper |
 | Sessions | [flightphp/session](https://docs.flightphp.com/awesome-plugins/session) | Injectable; avoid raw `$_SESSION` |
@@ -259,7 +271,7 @@ Docs teach the **framework**. The skeleton fixes an **application shape** so cop
 | App handle | `Flight::…` static facade | Inject `flight\Engine $app` in controllers/middleware; bootstrap may still call `Flight::app()` |
 | Controllers | Various namespaces / ad hoc classes | `App\Controller\…` → `app/Controller/` |
 | Routing file | Inline in index or mixed | All HTTP routes in `app/config/routes.php` |
-| Views | Built-in PHP views, Latte examples, etc. | **Twig only** under `app/views/`; `$app->render('name', $data)` |
+| Views | Built-in PHP views, Latte examples, etc. | **PHP only** under `app/views/`; `$app->render('name', $data)` |
 | Database helper | Older **PdoWrapper** examples still around | **`SimplePdo`** (PdoWrapper is deprecated as of core 3.18) |
 | Models | Raw SQL, or ActiveRecord in plugin docs | ActiveRecord under `App\Model\`; connection is SimplePdo |
 | Config | Arrays, env snippets, register() | Literal `config.php` + `.env` overlay; inject `App\Utils\Config` |
@@ -271,7 +283,7 @@ Docs teach the **framework**. The skeleton fixes an **application shape** so cop
 1. Learn the API from docs (`request()`, `json()`, `route` patterns, middleware `before`, ActiveRecord methods, SimplePdo helpers).
 2. Place new code in this tree (`Controller`, `Middleware`, `Model`, `views`, `routes.php`, `services.php`).
 3. Prefer constructor injection over new static `Flight::` calls inside app classes.
-4. If a doc example uses `Flight::db()` or `Flight::render()`, the equivalent here is usually injected `SimplePdo` / `$this->app->render()` (render is already mapped to Twig).
+4. If a doc example uses `Flight::db()` or `Flight::render()`, the equivalent here is usually injected `SimplePdo` / `$this->app->render()` (render uses the native PHP view engine configured in `bootstrap.php`).
 
 **Where docs and skeleton already agree**
 
@@ -279,7 +291,7 @@ Flight’s own [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit
 
 **Docs site updates**
 
-Install / structure pages on docs.flightphp.com should stay in sync with this README (especially `App\` namespaces and Twig/SimplePdo defaults) whenever the skeleton ships a breaking layout change. Until then, **this README is the source of truth for create-project layout**.
+Install / structure pages on docs.flightphp.com should stay in sync with this README (especially `App\` namespaces and the PHP-views/SimplePdo defaults) whenever the skeleton ships a breaking layout change. Until then, **this README is the source of truth for create-project layout**.
 
 ---
 

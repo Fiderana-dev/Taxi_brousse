@@ -15,6 +15,12 @@ use PDOException;
  * @property string $telephone_utilisateur
  * @property string $mdp_utilisateur
  * @property int $status_utilisateur
+ * @property string|null $email_verified_at
+ * @property string|null $pending_email
+ * @property string|null $verification_token_hash
+ * @property string|null $verification_expires_at
+ * @property string|null $reset_token_hash
+ * @property string|null $reset_expires_at
  */
 class Utilisateur extends ActiveRecord
 {
@@ -235,6 +241,131 @@ class Utilisateur extends ActiveRecord
                 . ($table === 'admin' ? 'mdp_admin' : 'mdp_utilisateur')
                 . ' = ? WHERE ' . $primaryKey . ' = ?',
             [password_hash($new, PASSWORD_DEFAULT), $id]
+        );
+
+        return $row->rowCount() > 0;
+    }
+
+    // -----------------------------------------------------------------------
+    // Niveau 3 — réinitialisation de mot de passe et vérification d'e-mail
+    // -----------------------------------------------------------------------
+
+    public function startPasswordReset(string $email, string $tokenHash, string $expiresAt): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE utilisateur SET reset_token_hash = ?, reset_expires_at = ?
+             WHERE lower(email_utilisateur) = lower(?) AND status_utilisateur = 1',
+            [$tokenHash, $expiresAt, $email]
+        );
+
+        return $row->rowCount() > 0;
+    }
+
+    public function findByResetHash(string $tokenHash): ?self
+    {
+        $this->eq('reset_token_hash', $tokenHash);
+        $this->eq('status_utilisateur', 1);
+
+        /** @var self $user */
+        $user = $this->first();
+        if (!$user->isHydrated() || \App\Utils\Tokens::isExpired($user->reset_expires_at)) {
+            return null;
+        }
+
+        return $user;
+    }
+
+    public function clearResetToken(int $id): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateur SET reset_token_hash = NULL, reset_expires_at = NULL
+             WHERE id_utilisateur = ?',
+            [$id]
+        );
+    }
+
+    public function savePasswordHash(int $id, string $hash): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE utilisateur SET mdp_utilisateur = ? WHERE id_utilisateur = ?',
+            [$hash, $id]
+        );
+
+        return $row->rowCount() > 0;
+    }
+
+    public function isVerified(int $id): bool
+    {
+        $row = $this->db->runQuery(
+            'SELECT email_verified_at FROM utilisateur WHERE id_utilisateur = ?',
+            [$id]
+        )->fetch();
+
+        return is_array($row) && $row['email_verified_at'] !== null && $row['email_verified_at'] !== '';
+    }
+
+    public function pendingEmail(int $id): ?string
+    {
+        $row = $this->db->runQuery(
+            'SELECT pending_email FROM utilisateur WHERE id_utilisateur = ?',
+            [$id]
+        )->fetch();
+
+        return is_array($row) && $row['pending_email'] !== null && $row['pending_email'] !== ''
+            ? (string) $row['pending_email']
+            : null;
+    }
+
+    /** Adresse à vérifier : nouvelle adresse en attente ou adresse courante. */
+    public function verificationEmail(int $id): string
+    {
+        $row = $this->db->runQuery(
+            'SELECT COALESCE(pending_email, email_utilisateur) AS email
+             FROM utilisateur WHERE id_utilisateur = ?',
+            [$id]
+        )->fetch();
+
+        return is_array($row) ? (string) $row['email'] : '';
+    }
+
+    public function startEmailVerification(int $id, string $email, string $tokenHash, string $expiresAt): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE utilisateur
+             SET pending_email = ?, verification_token_hash = ?, verification_expires_at = ?,
+                 email_verified_at = NULL
+             WHERE id_utilisateur = ?',
+            [$email, $tokenHash, $expiresAt, $id]
+        );
+
+        return $row->rowCount() > 0;
+    }
+
+    public function findByVerificationHash(string $tokenHash): ?self
+    {
+        $this->eq('verification_token_hash', $tokenHash);
+        $this->eq('status_utilisateur', 1);
+
+        /** @var self $user */
+        $user = $this->first();
+        if (!$user->isHydrated() || \App\Utils\Tokens::isExpired($user->verification_expires_at)) {
+            return null;
+        }
+
+        return $user;
+    }
+
+    public function completeVerification(int $id): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE utilisateur
+             SET email_utilisateur = COALESCE(pending_email, email_utilisateur),
+                 pending_email = NULL,
+                 verification_token_hash = NULL,
+                 verification_expires_at = NULL,
+                 email_verified_at = ?
+             WHERE id_utilisateur = ?',
+            [date('Y-m-d H:i:s'), $id]
         );
 
         return $row->rowCount() > 0;

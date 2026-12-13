@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Authentication\Controller;
 
 use App\Features\Authentication\Model\Utilisateur;
+use App\Utils\Audit;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -23,12 +24,16 @@ class ConnexionController
     /** @var SimplePdo */
     private $db;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    /** @var Audit */
+    private $audit;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Audit $audit = null)
     {
         $this->app = $app;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
         $this->db = $db;
+        $this->audit = $audit ?? new Audit($db);
     }
 
     public function index(): void
@@ -41,6 +46,11 @@ class ConnexionController
         $success = $this->session->get('register_success');
         if (is_string($success)) {
             $this->session->delete('register_success');
+        } else {
+            $success = $this->session->get('login_success');
+            if (is_string($success)) {
+                $this->session->delete('login_success');
+            }
         }
 
         $this->renderForm(null, 200, is_string($success) ? $success : null);
@@ -96,20 +106,26 @@ class ConnexionController
                 $this->session->set('user_id', (int) $admin['id_admin']);
                 $this->session->set('user_name', (string) $admin['nom_admin']);
                 $this->session->set('role', (int) $admin['id_admin'] === 2 ? 'gestionnaire' : 'admin');
+                $this->session->set('email_verified', true);
+                $this->audit->log((int) $admin['id_admin'], 'admin_login', 'admin:' . (int) $admin['id_admin']);
                 $this->app->redirect('/admin/trajets');
                 return;
             }
 
+            $this->audit->log(null, 'login_failed', 'email', ['email_hash' => hash('sha256', $email)]);
             $this->renderForm('Adresse e-mail ou mot de passe incorrect.', 401);
             return;
         }
 
+        $verified = $user->email_verified_at !== null && $user->email_verified_at !== '';
         $this->session->regenerate(true);
         $this->session->delete('admin_id');
         $this->session->delete('admin_name');
         $this->session->set('user_id', (int) $user->id_utilisateur);
         $this->session->set('user_name', (string) $user->nom_utilisateur);
         $this->session->set('role', 'user');
+        $this->session->set('email_verified', $verified);
+        $this->audit->log((int) $user->id_utilisateur, 'login', 'utilisateur:' . (int) $user->id_utilisateur);
         $this->app->redirect('/');
     }
 

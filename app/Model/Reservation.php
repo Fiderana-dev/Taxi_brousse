@@ -132,6 +132,7 @@ class Reservation extends ActiveRecord
                 [$userId, $departureId, count($normalizedSeatIds), $total]
             );
             $reservationId = (int) $this->db->lastInsertId();
+            $this->recordStatusChange($reservationId, null, 'en attente', $userId);
 
             $insertSeat = $this->db->prepare(
                 'INSERT INTO detail_reservation (id_reservation, id_place_voiture, prix)
@@ -379,8 +380,22 @@ class Reservation extends ActiveRecord
         );
     }
 
+    /** @return array<int,array<string,mixed>> */
+    public function statusHistory(int $id): array
+    {
+        $rows = $this->db->runQuery(
+            'SELECT ancien_statut, nouveau_statut, change_at
+             FROM historique_statut_reservation
+             WHERE id_reservation = ? ORDER BY id DESC',
+            [$id]
+        )->fetchAll();
+
+        return is_array($rows) ? $rows : [];
+    }
+
     public function cancel(int $id, ?int $userId = null): bool
     {
+        $old = $this->currentStatus($id, $userId);
         $sql = "UPDATE reservation SET statut_reservation = 'annulée'
                 WHERE id_reservation = ? AND deleted_at IS NULL
                   AND statut_reservation IN ('en attente', 'confirmée')";
@@ -390,11 +405,17 @@ class Reservation extends ActiveRecord
             $params[] = $userId;
         }
 
-        return $this->db->runQuery($sql, $params)->rowCount() > 0;
+        $changed = $this->db->runQuery($sql, $params)->rowCount() > 0;
+        if ($changed) {
+            $this->recordStatusChange($id, $old, 'annulée', $userId);
+        }
+
+        return $changed;
     }
 
-    public function confirm(int $id): bool
+    public function confirm(int $id, ?int $actorId = null): bool
     {
+        $old = $this->currentStatus($id, null);
         $row = $this->db->runQuery(
             "UPDATE reservation SET statut_reservation = 'confirmée', expires_at = NULL
              WHERE id_reservation = ? AND deleted_at IS NULL
@@ -402,7 +423,36 @@ class Reservation extends ActiveRecord
             [$id]
         );
 
-        return $row->rowCount() > 0;
+        $changed = $row->rowCount() > 0;
+        if ($changed) {
+            $this->recordStatusChange($id, $old, 'confirmée', $actorId);
+        }
+
+        return $changed;
+    }
+
+    private function currentStatus(int $id, ?int $userId): ?string
+    {
+        $sql = 'SELECT statut_reservation FROM reservation WHERE id_reservation = ?';
+        $params = [$id];
+        if ($userId !== null) {
+            $sql .= ' AND id_utilisateur = ?';
+            $params[] = $userId;
+        }
+
+        $row = $this->db->runQuery($sql, $params)->fetch();
+
+        return is_array($row) && is_string($row['statut_reservation']) ? $row['statut_reservation'] : null;
+    }
+
+    private function recordStatusChange(int $id, ?string $old, string $new, ?int $actor): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO historique_statut_reservation
+                (id_reservation, ancien_statut, nouveau_statut, change_at, id_acteur)
+             VALUES (?, ?, ?, ?, ?)',
+            [$id, $old, $new, date('Y-m-d H:i:s'), $actor]
+        );
     }
 
     public function softDelete(int $id, ?int $userId = null): bool

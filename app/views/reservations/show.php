@@ -51,6 +51,23 @@ ob_start();
         </div>
     <?php endif; ?>
 
+    <?php $history = isset($status_history) && is_array($status_history) ? $status_history : []; ?>
+    <?php if ($history !== []): ?>
+        <h2>Historique des statuts</h2>
+        <table>
+            <thead><tr><th>Date</th><th>Ancien statut</th><th>Nouveau statut</th></tr></thead>
+            <tbody>
+            <?php foreach ($history as $entry): ?>
+                <tr>
+                    <td><?= $escape((string) ($entry['change_at'] ?? '')) ?></td>
+                    <td><?= $escape((string) ($entry['ancien_statut'] ?? '—')) ?></td>
+                    <td><?= $escape((string) ($entry['nouveau_statut'] ?? '')) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+
     <div class="actions">
         <a class="btn btn--secondary" href="<?= $escape($base_url . 'mes-reservations') ?>">Retour à la liste</a>
         <?php if ($canCancel): ?>

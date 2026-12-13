@@ -6,6 +6,7 @@ namespace App\Features\Admin\Controller;
 
 use App\Features\Admin\Model\Admin;
 use App\Features\Payment\Model\Paiement;
+use App\Utils\Audit;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -25,12 +26,16 @@ class AdminController
     /** @var Session */
     private $session;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    /** @var Audit */
+    private $audit;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Audit $audit = null)
     {
         $this->app = $app;
         $this->admin = new Admin($db);
         $this->paiement = new Paiement($db);
         $this->session = $session;
+        $this->audit = $audit ?? new Audit($db);
     }
 
     public function loginPage(): void
@@ -215,6 +220,9 @@ class AdminController
             return;
         }
 
+        $rawAdmin = $this->session->get('admin_id');
+        $adminId = is_int($rawAdmin) && $rawAdmin > 0 ? $rawAdmin : null;
+        $this->audit->log($adminId, 'payment_' . $operation, 'paiement:' . $paymentId);
         $this->session->set('admin_payment_success', $successMessage);
         $this->app->redirect('/admin/paiements');
     }

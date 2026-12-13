@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Features\Authentication\Controller;
 
 use App\Features\Authentication\Model\Utilisateur;
+use App\Utils\Mailer;
+use App\Utils\Tokens;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -20,11 +22,24 @@ class InscriptionController
     /** @var Session */
     private $session;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
-    {
+    /** @var Mailer */
+    private $mailer;
+
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        ?Mailer $mailer = null
+    ) {
         $this->app = $app;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
+        $root = (string) $app->get('app.project_root');
+        if ($root === '') {
+            $root = dirname(__DIR__, 4);
+        }
+        $this->mailer = $mailer ?? new Mailer($root . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR
+            . 'log' . DIRECTORY_SEPARATOR . 'mail.log');
     }
 
     public function index(): void
@@ -108,9 +123,25 @@ class InscriptionController
             return;
         }
 
+        // Lien de vérification à usage unique, valable 24 h, stocké haché.
+        $token = Tokens::generate();
+        $this->utilisateur->startEmailVerification(
+            (int) $this->utilisateur->id_utilisateur,
+            $email,
+            Tokens::hash($token),
+            Tokens::expiry(1440)
+        );
+        $link = rtrim((string) $this->app->get('flight.base_url'), '/') . '/email/verifier/' . $token;
+        $this->mailer->send(
+            $email,
+            'Vérifiez votre adresse e-mail — TransNosy',
+            'Ouvrez ce lien pour vérifier votre adresse : ' . $link . PHP_EOL
+            . 'Ce lien expire dans 24 heures et ne peut être utilisé qu\'une fois.'
+        );
+
         $this->session->set(
             'register_success',
-            'Votre compte a été créé. Vous pouvez maintenant vous connecter.'
+            'Votre compte a été créé. Vérifiez votre adresse e-mail (lien simulé dans app/log/mail.log) avant de réserver.'
         );
         $this->app->redirect('/connexion');
     }

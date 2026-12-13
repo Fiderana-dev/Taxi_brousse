@@ -14,9 +14,11 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Utils\Audit;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\Flash;
+use App\Utils\Mailer;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -96,9 +98,12 @@ $app->view()->set([
     'base_url' => $config->baseUrl(),
     'logout_csrf_token' => $logoutToken,
     'user_role' => $userRole,
+    'email_verified' => $session->get('email_verified') === true,
 ]);
 
 $flash = new Flash($session);
+// Simulated e-mail transport: links are written outside the public web root.
+$mailer = new Mailer($projectRoot . $ds . 'app' . $ds . 'log' . $ds . 'mail.log');
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
@@ -111,10 +116,12 @@ $substitutions = [
     Config::class => $config,
     Session::class => $session,
     Flash::class => $flash,
+    Mailer::class => $mailer,
 ];
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
+    $substitutions[Audit::class] = new Audit($db);
 }
 
 $container = $container->addRule('*', [
@@ -125,8 +132,10 @@ $container = $container->addRule('*', [
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 $container = $container->addRule(Flash::class, ['shared' => true]);
+$container = $container->addRule(Mailer::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
+    $container = $container->addRule(Audit::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

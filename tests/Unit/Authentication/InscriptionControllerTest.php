@@ -35,7 +35,13 @@ class InscriptionControllerTest extends TestCase
                 email_utilisateur VARCHAR(50) NOT NULL UNIQUE,
                 telephone_utilisateur VARCHAR(20) NOT NULL,
                 mdp_utilisateur VARCHAR(255) NOT NULL,
-                status_utilisateur INTEGER DEFAULT 1
+                status_utilisateur INTEGER DEFAULT 1,
+                email_verified_at TEXT NULL,
+                pending_email VARCHAR(50) NULL,
+                verification_token_hash TEXT NULL,
+                verification_expires_at TEXT NULL,
+                reset_token_hash TEXT NULL,
+                reset_expires_at TEXT NULL
             )'
         );
 
@@ -76,7 +82,7 @@ class InscriptionControllerTest extends TestCase
         $this->assertNotSame('motdepasse123', $row['mdp_utilisateur']);
         $this->assertTrue(password_verify('motdepasse123', $row['mdp_utilisateur']));
         $this->assertSame(
-            'Votre compte a été créé. Vous pouvez maintenant vous connecter.',
+            'Votre compte a été créé. Vérifiez votre adresse e-mail (lien simulé dans app/log/mail.log) avant de réserver.',
             $this->session->get('register_success')
         );
         $this->assertNull($this->session->get('user_id'));

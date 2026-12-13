@@ -22,13 +22,15 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
-- [ ] Les tests de sécurité de la partie 1 sont réussis
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
+- [x] Les tests de sécurité de la partie 1 sont réussis
 
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** …
+Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avancement_binome_niveau3_partie1.md).
+
+**Points de la partie 1 encore fragiles à corriger avant de continuer :** le lien de vérification/réinitialisation est simulé dans `app/log/mail.log` ; prévoir un transport SMTP réel pour la mise en production.
 
 ---
 
