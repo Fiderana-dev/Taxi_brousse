@@ -113,6 +113,53 @@ class ConnexionControllerTest extends TestCase
         $this->assertNull($this->session->get('user_id'));
     }
 
+    public function testLogoutClearsSessionAndRecordsSuccessfulLogout(): void
+    {
+        $this->session->set('logout_csrf_token', 'valid-token');
+        $this->session->set('user_id', 1);
+        $this->session->set('user_name', 'Utilisateur test');
+        $this->session->set('role', 'user');
+        $this->session->set('email_verified', true);
+        $app = $this->createAppMock(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new ConnexionController($app, $this->db, $this->session);
+        $controller->logout();
+
+        $this->assertNull($this->session->get('user_id'));
+        $this->assertNull($this->session->get('user_name'));
+        $this->assertNull($this->session->get('role'));
+        $this->assertNull($this->session->get('email_verified'));
+        $this->assertNull($this->session->get('logout_csrf_token'));
+        $this->assertSame(
+            'Vous êtes déconnecté. À bientôt !',
+            $this->session->get('deconnexion_success')
+        );
+        $this->assertSame(
+            ['logout', 'session', 1],
+            $this->db->runQuery(
+                'SELECT action, cible, id_utilisateur FROM journal_actions'
+            )->fetch(\PDO::FETCH_NUM)
+        );
+    }
+
+    public function testLogoutWithInvalidCsrfTokenKeepsSessionIntact(): void
+    {
+        $this->session->set('logout_csrf_token', 'expected-token');
+        $this->session->set('user_id', 1);
+        $app = $this->createAppMock(['csrf_token' => 'wrong-token']);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new ConnexionController($app, $this->db, $this->session);
+        $controller->logout();
+
+        $this->assertSame(1, $this->session->get('user_id'));
+        $this->assertSame('expected-token', $this->session->get('logout_csrf_token'));
+        $this->assertSame(0, (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM journal_actions'
+        )->fetchColumn());
+    }
+
     public function testSuccessfulLoginUpgradesLegacyPlaintextPassword(): void
     {
         $insert = $this->db->prepare(
