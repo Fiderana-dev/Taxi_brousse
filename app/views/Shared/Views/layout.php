@@ -31,14 +31,15 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
 <body<?= $body_class !== '' ? ' class="' . $escape($body_class) . '"' : '' ?>>
     <header>
         <a class="brand" href="<?= $escape($base_url) ?>" aria-label="TransNosy, accueil">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <rect x="2" y="7" width="16" height="9" rx="2"></rect>
-                <path d="M18 10h2l2 3v3h-4z"></path>
-                <circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle>
-            </svg>
+            <img class="brand__logo" src="<?= $escape($base_url . 'assets/images/logo-transnosy.png') ?>" alt="" width="73" height="30">
             <span>TransNosy</span>
         </a>
-        <nav aria-label="Navigation principale">
+        <button class="nav-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="site-nav">
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+        </button>
+        <nav id="site-nav" aria-label="Navigation principale">
             <a href="<?= $escape($base_url) ?>">Accueil</a>
             <a href="<?= $escape($base_url) ?>trajets">Nos trajets</a>
             <a href="<?= $escape($base_url) ?>destinations">Destinations</a>
@@ -109,6 +110,26 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
     </main>
     <footer>TransNosy — Taxi-brousse · Charte et maquettes : <a href="https://github.com/Fiderana-dev/Taxi_brousse">dépôt du projet</a></footer>
     <script nonce="<?= $escape($csp_nonce) ?>">
+        // Menu mobile : le bouton hamburger (≡) ouvre/ferme la liste des liens.
+        (function () {
+            var toggle = document.querySelector('.nav-toggle');
+            var header = toggle ? toggle.closest('header') : null;
+            if (!toggle || !header) return;
+            function setOpen(open) {
+                header.classList.toggle('is-open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+            }
+            toggle.addEventListener('click', function () {
+                setOpen(!header.classList.contains('is-open'));
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && header.classList.contains('is-open')) {
+                    setOpen(false);
+                    toggle.focus();
+                }
+            });
+        })();
         // Protection contre le double envoi et retour visuel immédiat.
         document.addEventListener('submit', function (event) {
             var form = event.target;

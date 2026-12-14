@@ -12,9 +12,9 @@
 | ETU 1 (numéro étudiant du membre 1) | … |
 | Membre 2 (nom, prénom) | … |
 | ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Contexte choisi (gargote, papeterie, autre) | Taxi-brousse (TransNosy) |
+| Nom du projet | Taxi_brousse |
+| Adresse du dépôt Git | https://github.com/Fiderana-dev/Taxi_brousse |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -38,7 +38,7 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | À faire | … |
+| 1 | Corbeille et restauration | Terminé | 14-12-2026 |
 | 2 | Alertes du tableau de bord | Terminé | 14-12-2026 |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
@@ -51,19 +51,19 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 14-12-2026 | les deux (avec IA) |
+| Restauration d'un élément | [x] | 14-12-2026 | les deux (avec IA) |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 14-12-2026 | les deux (avec IA) |
+| Restauration et suppression définitive écrites dans le journal | [x] | 14-12-2026 | les deux (avec IA) |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 14-12-2026 | les deux (avec IA) |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+La restauration ne touche que l'élément restauré (`deleted_at` repassé à NULL) : ses données liées restent inchangées, rien n'est restauré en cascade. À l'inverse, la suppression définitive d'une réservation supprime en transaction ses lignes et ses paiements, tandis que celle d'un trajet ou d'un type de véhicule est refusée s'il reste des données liées (départs, véhicules). Justification : restaurer est réversible et ne doit pas réactiver silencieusement des éléments supprimés ; supprimer définitivement ne doit pas laisser d'orphelins ni casser les clés étrangères.
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+Non, pas de vidage automatique : l'application ne contient aucune purge planifiée et la suppression définitive se fait uniquement à la main, par un administrateur, depuis l'écran de la corbeille. La suppression définitive est irréversible ; un effacement automatique risquerait de détruire des données sans décision explicite. Si un délai devait être adopté plus tard, il faudrait le valider avec l'enseignant et journaliser chaque purge.
 
 ---
 
@@ -203,15 +203,17 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | 2 Alertes du tableau de bord | IA (OpenCode) | Implémenter les alertes stock bas / réservations en retard dans le tableau de bord, avec listes filtrées liées | Tests PHPUnit ajoutés (modèle + contrôleurs) relus et exécutés ; `composer check` vert ; vérification HTTP sur serveur local | Calcul SQL dans `Reservation::alerts()`, filtre `alerte` dans la liste admin des réservations, branchement dashboard, suivi complété |
+| — Page d'accueil (images et navbar) | IA (OpenCode) | Brancher les 3 images « type de voiture » dans les cartes, navbar transparente sur la home, CTA connecté/déconnecté cohérent et ordre des liens admin | Tests de rendu PHPUnit relus et exécutés ; vérification HTTP des états connecté/déconnecté et des images (200) | Images recadrées/redimensionnées dans `public/`, CSS de la home, zone CTA unique dans les deux layouts, groupe Administration ordonné |
+| — (historique Git) | IA (OpenCode) | Retirer le co-auteur « OpenCode AI » des commits de la branche `dev` | Réécriture d'abord testée sur un clone jetable (arbres comparés identiques), puis force-push vérifié sur `origin/dev` | Réécriture minimale des 10 commits concernés par `commit-tree` (auteurs et dates conservés), sans toucher au code |
 | … | … | … | … | … |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Pour retirer le co-auteur « OpenCode AI », l'IA a d'abord proposé `git filter-branch` sur tout l'historique. Testée sur un clone jetable, cette méthode réécrivait aussi tous les commits signés (en-têtes de signature retirés) : les arbres étaient identiques, mais la branche `dev` ne partageait plus ses ancêtres avec `main`. Repéré en comparant le graphe avant/après sur le clone, méthode écartée au profit d'une réécriture minimale des seuls commits descendants concernés.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+Modifier un commit ancien change son identifiant (hash), donc aussi celui de tous les commits qui le suivent : un historique déjà partagé ne se corrige pas en douce, il faut re-pousser la branche modifiée et demander aux collaborateurs de se resynchroniser, sinon deux historiques incompatibles coexistent.
 
 ---
 
@@ -221,7 +223,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 14-12-2026 | … | Étape 1 (corbeille) vérifiée dans le code et complétée au suivi ; étape 2 (alertes) terminée ; images des cartes de la home branchées ; navbar de la home et ordre des liens admin refaits ; historique Git nettoyé (co-auteur retiré) | Valider les étapes 3 à 6, compléter l'identité et la répartition, réaliser la démonstration | Aucun |
 
 ---
 

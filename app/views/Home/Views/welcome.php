@@ -5,23 +5,6 @@ $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
 $body_class = 'home-page';
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-$busSvg = '
-<svg class="hero__bus" viewBox="0 0 320 150" role="img" aria-label="Autocar TransNosy">
-    <rect class="bus-body" x="8" y="18" width="304" height="86" rx="16"></rect>
-    <rect class="bus-window" x="22" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="84" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="146" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="208" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="270" y="32" width="30" height="30" rx="6"></rect>
-    <rect class="bus-stripe" x="8" y="72" width="304" height="10"></rect>
-    <rect class="bus-stripe" x="8" y="88" width="304" height="4"></rect>
-    <circle class="bus-wheel" cx="70" cy="110" r="18"></circle>
-    <circle class="bus-hub" cx="70" cy="110" r="8"></circle>
-    <circle class="bus-wheel" cx="250" cy="110" r="18"></circle>
-    <circle class="bus-hub" cx="250" cy="110" r="8"></circle>
-    <rect x="292" y="80" width="10" height="10" rx="2" fill="#f26722"></rect>
-</svg>';
-
 ob_start();
 ?>
 <section class="hero">

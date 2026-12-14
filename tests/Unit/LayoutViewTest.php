@@ -24,6 +24,11 @@ class LayoutViewTest extends TestCase
             $this->assertMatchesRegularExpression('/<a[^>]*href="\/connexion">Se connecter<\/a>/', $html);
             $this->assertStringNotContainsString('<a href="/inscription">S\'inscrire</a>', $html);
             $this->assertStringNotContainsString('class="logout-form"', $html);
+            $this->assertStringContainsString('assets/images/logo-transnosy.png', $html);
+            // Bouton hamburger mobile relié à la liste de navigation.
+            $this->assertStringContainsString('class="nav-toggle"', $html);
+            $this->assertStringContainsString('aria-controls="site-nav"', $html);
+            $this->assertStringContainsString('<nav id="site-nav"', $html);
         }
     }
 

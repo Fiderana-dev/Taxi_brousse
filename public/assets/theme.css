@@ -95,7 +95,7 @@ header .brand {
     letter-spacing: 0.01em;
 }
 header .brand:hover { color: #fff; text-decoration: none; }
-header .brand svg { width: 1.9rem; height: 1.9rem; color: var(--orange); }
+header .brand__logo { width: auto; height: 1.9rem; }
 
 header nav {
     display: flex;
@@ -142,6 +142,9 @@ header nav .nav-separator {
 .header__cta-link { color: #dbe8f8; font-weight: 600; font-size: 0.94rem; }
 .header__cta-link:hover { color: #fff; text-decoration: none; }
 .header__cta .logout-form button { font-size: 0.94rem; }
+
+/* Bouton hamburger (≡) : visible uniquement en mobile, voir le bloc responsive */
+.nav-toggle { display: none; }
 
 .logout-form { margin: 0; }
 .logout-form button {
@@ -597,13 +600,6 @@ body.home-page .hero { padding-top: 7rem; }
     border-radius: 1rem;
     filter: drop-shadow(0 24px 26px rgba(0, 0, 0, 0.32));
 }
-.hero__bus { width: 100%; max-width: 420px; filter: drop-shadow(0 24px 26px rgba(0, 0, 0, 0.32)); }
-.hero__bus .bus-body { fill: #fff; }
-.hero__bus .bus-window { fill: var(--blue-800); }
-.hero__bus .bus-stripe { fill: var(--orange-bright); }
-.hero__bus .bus-wheel { fill: var(--blue-950); }
-.hero__bus .bus-hub { fill: #dbe8f8; }
-
 .services {
     position: relative;
     padding: 0 1.5rem 4rem;
@@ -690,14 +686,6 @@ body.home-page .hero { padding-top: 7rem; }
     border-radius: 50%;
     background: var(--orange);
 }
-.vehicles__art {
-    display: flex;
-    justify-content: center;
-    padding: 1.5rem;
-    border-radius: 20px;
-    background: linear-gradient(135deg, var(--blue-100), #fff);
-}
-
 .feature-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -846,7 +834,6 @@ body.home-page .hero { padding-top: 7rem; }
     .hero__lead { margin-left: auto; margin-right: auto; }
     .hero__actions { justify-content: center; }
     .hero__art { order: -1; }
-    .hero__bus { max-width: 320px; }
     .vehicles,
     .quote { grid-template-columns: 1fr; }
     .feature-grid,
@@ -858,6 +845,34 @@ body.home-page .hero { padding-top: 7rem; }
     header nav { justify-content: flex-start; gap: 0.3rem 0.8rem; font-size: 0.86rem; }
     header nav .nav-separator { display: none; }
     body.home-page header nav { justify-content: flex-start; }
+    /* Menu mobile : seuls le logo et le bouton ≡ sont visibles, la liste s'ouvre dans un panneau */
+    .nav-toggle {
+        display: inline-flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        order: 2;
+        margin-left: auto;
+        padding: 0.5rem;
+        border: 0;
+        background: none;
+        cursor: pointer;
+    }
+    .nav-toggle span { display: block; width: 1.5rem; height: 2px; background: #fff; border-radius: 2px; }
+    header nav {
+        display: none;
+        order: 3;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.55rem;
+        padding-top: 0.75rem;
+        font-size: 0.95rem;
+    }
+    header.is-open nav { display: flex; }
+    header .header__cta { display: none; order: 4; flex-basis: 100%; padding-top: 0.5rem; }
+    header.is-open .header__cta { display: flex; }
+    body.home-page header.is-open { background: rgba(6, 22, 51, 0.94); }
     main { margin: 1.25rem auto 2rem; padding: 0 1rem; }
     .card { padding: 1.2rem; }
     .services__grid { grid-template-columns: repeat(2, 1fr); }
@@ -866,7 +881,7 @@ body.home-page .hero { padding-top: 7rem; }
     .reserve { grid-template-columns: 1fr; }
     .section { padding: 3rem 1rem; }
     .hero { padding: 3rem 1rem 2.5rem; }
-    body.home-page .hero { padding-top: 8.5rem; }
+    body.home-page .hero { padding-top: 6rem; }
     .chart { gap: 0.3rem; }
     .chart__label { font-size: 0.65rem; }
 }
