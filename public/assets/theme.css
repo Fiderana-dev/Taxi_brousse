@@ -142,6 +142,7 @@ header nav .disabled { color: #90a6c4; cursor: not-allowed; }
     cursor: pointer;
 }
 .logout-form button:hover { color: var(--orange); }
+.profile-logout-form { margin-top: 1.5rem; }
 
 /* ---------- Mise en page ---------- */
 main {
