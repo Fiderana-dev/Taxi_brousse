@@ -44,6 +44,15 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
             <a href="<?= $escape($base_url) ?>trajets">Nos trajets</a>
             <a href="<?= $escape($base_url) ?>destinations">Destinations</a>
             <a href="<?= $escape($base_url) ?>reservation">Réserver</a>
+            <?php if ($is_authenticated && $is_manager): ?>
+                <span class="nav-separator" aria-hidden="true"></span>
+                <a href="<?= $escape($base_url) ?>admin/dashboard">Tableau de bord</a>
+                <a href="<?= $escape($base_url) ?>admin/trajets">Trajets</a>
+                <a href="<?= $escape($base_url) ?>admin/types">Types</a>
+                <a href="<?= $escape($base_url) ?>admin/reservations">Réservations</a>
+                <a href="<?= $escape($base_url) ?>admin/corbeille">Corbeille</a>
+                <a href="<?= $escape($base_url) ?>admin/journal">Journal</a>
+            <?php endif; ?>
             <?php if ($is_authenticated): ?>
                 <a href="<?= $escape($base_url) ?>mes-reservations">Mes réservations</a>
                 <?php if (!$is_manager && !$email_verified): ?>
@@ -55,18 +64,18 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
                         <path d="M4 21a8 8 0 0 1 16 0"></path>
                     </svg>
                 </a>
-                <?php if ($is_manager): ?>
-                    <a href="<?= $escape($base_url) ?>admin/dashboard">Tableau de bord</a>
-                    <a href="<?= $escape($base_url) ?>admin/trajets">Trajets</a>
-                    <a href="<?= $escape($base_url) ?>admin/types">Types</a>
-                    <a href="<?= $escape($base_url) ?>admin/reservations">Réservations</a>
-                    <a href="<?= $escape($base_url) ?>admin/journal">Journal</a>
-                    <a href="<?= $escape($base_url) ?>admin/corbeille">Corbeille</a>
-                <?php endif; ?>
-            <?php else: ?>
-                <a href="<?= $escape($base_url) ?>connexion">Se connecter</a>
             <?php endif; ?>
         </nav>
+        <div class="header__cta">
+            <?php if ($is_authenticated): ?>
+                <form class="logout-form" method="post" action="<?= $escape($base_url . 'deconnexion') ?>">
+                    <input type="hidden" name="csrf_token" value="<?= $escape($logout_csrf_token) ?>">
+                    <button type="submit">Se déconnecter</button>
+                </form>
+            <?php else: ?>
+                <a class="header__cta-link" href="<?= $escape($base_url) ?>connexion">Se connecter</a>
+            <?php endif; ?>
+        </div>
     </header>
     <main>
         <?php if ($breadcrumbs !== []): ?>

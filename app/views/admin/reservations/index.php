@@ -10,6 +10,11 @@ $statut = isset($statut) && is_string($statut) ? $statut : '';
 $date = isset($date) && is_string($date) ? $date : '';
 $client = isset($client) && is_string($client) ? $client : '';
 $sort = isset($sort) && is_string($sort) ? $sort : 'recent';
+$alerte = isset($alerte) && is_string($alerte) ? $alerte : '';
+$alerteLabels = [
+    'stock-bas' => 'Stock bas (départs à venir avec 3 places libres ou moins)',
+    'en-retard' => 'Réservations en retard (en attente, départ déjà passé)',
+];
 $totalConfirme = isset($total_confirme) && is_numeric($total_confirme) ? (float) $total_confirme : 0.0;
 $caGlobal = isset($ca_global) && is_numeric($ca_global) ? (float) $ca_global : 0.0;
 $success = isset($success) && is_string($success) ? $success : '';
@@ -28,8 +33,15 @@ ob_start();
     <h1>Suivi des réservations</h1>
     <?php if ($error !== ''): ?><p role="alert"><span aria-hidden="true">⚠</span> <?= $escape($error) ?></p><?php endif; ?>
     <?php if ($success !== ''): ?><p role="status"><span aria-hidden="true">✔</span> <?= $escape($success) ?></p><?php endif; ?>
+    <?php if (isset($alerteLabels[$alerte])): ?>
+        <p><span aria-hidden="true">⚠</span> Filtre alerte actif : <?= $escape($alerteLabels[$alerte]) ?>
+            — <a href="<?= $escape($base_url . 'admin/reservations') ?>">Voir toutes les réservations</a></p>
+    <?php endif; ?>
 
     <form id="admin-reservations-search" class="filters" method="get" action="<?= $escape($base_url . 'admin/reservations') ?>">
+        <?php if (isset($alerteLabels[$alerte])): ?>
+            <input type="hidden" name="alerte" value="<?= $escape($alerte) ?>">
+        <?php endif; ?>
         <div>
             <label for="ar-client">Client</label>
             <input id="ar-client" type="search" name="client" value="<?= $escape($client) ?>"

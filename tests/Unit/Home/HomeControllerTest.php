@@ -62,5 +62,6 @@ class HomeControllerTest extends TestCase
             );
         }
         $this->assertStringNotContainsString('<!-- <svg viewBox="0 0 160 90"', $html);
+        $this->assertStringContainsString('class="header__cta-link" href="/connexion"', $html);
     }
 }

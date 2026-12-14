@@ -21,8 +21,9 @@ class LayoutViewTest extends TestCase
         foreach ([false, true] as $sharedLayout) {
             $html = $this->renderLayout(false, '', $sharedLayout);
 
-            $this->assertStringContainsString('<a href="/connexion">Se connecter</a>', $html);
+            $this->assertMatchesRegularExpression('/<a[^>]*href="\/connexion">Se connecter<\/a>/', $html);
             $this->assertStringNotContainsString('<a href="/inscription">S\'inscrire</a>', $html);
+            $this->assertStringNotContainsString('class="logout-form"', $html);
         }
     }
 
@@ -35,8 +36,17 @@ class LayoutViewTest extends TestCase
             $this->assertStringContainsString('href="/admin/trajets"', $html);
             $this->assertStringContainsString('href="/admin/types"', $html);
             $this->assertStringContainsString('href="/admin/dashboard"', $html);
-            $this->assertStringNotContainsString('/deconnexion', $html);
-            $this->assertStringNotContainsString('class="logout-form"', $html);
+            // Ordre admin : publics, séparateur, Administration (dashboard en tête), puis espace personnel.
+            $this->assertMatchesRegularExpression(
+                '/href="\/reservation".*?class="nav-separator".*?href="\/admin\/dashboard".*?href="\/admin\/trajets".*?href="\/admin\/types".*?href="\/admin\/reservations".*?href="\/admin\/corbeille".*?href="\/admin\/journal".*?href="\/mes-reservations"/s',
+                $html
+            );
+            // Même CTA à droite qu'en déconnecté : bouton de déconnexion (pilule sur la home).
+            $this->assertStringContainsString('class="logout-form"', $html);
+            $this->assertStringContainsString('action="/deconnexion"', $html);
+            $this->assertStringContainsString('value="logout-token"', $html);
+            $this->assertStringContainsString('>Se déconnecter</button>', $html);
+            $this->assertStringNotContainsString('>Se connecter</a>', $html);
         }
     }
 
@@ -77,13 +87,14 @@ class LayoutViewTest extends TestCase
         $this->assertGreaterThan($passwordLink, $logoutForm);
     }
 
-    public function testRegularUserDoesNotSeeAdminLinksOrHeaderLogout(): void
+    public function testRegularUserDoesNotSeeAdminLinksButSeesHeaderLogout(): void
     {
         $html = $this->renderLayout(true, 'user');
 
         $this->assertStringNotContainsString('href="/admin/trajets"', $html);
         $this->assertStringContainsString('href="/profil"', $html);
-        $this->assertStringNotContainsString('/deconnexion', $html);
+        $this->assertStringContainsString('class="logout-form"', $html);
+        $this->assertStringContainsString('action="/deconnexion"', $html);
     }
 
     private function renderLayout(bool $isAuthenticated, string $role = '', bool $sharedLayout = false): string

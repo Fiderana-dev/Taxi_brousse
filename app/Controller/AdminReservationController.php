@@ -68,8 +68,12 @@ class AdminReservationController
         $sort = is_string($rawSort) && in_array($rawSort, ['recent', 'ancien', 'montant', 'statut'], true)
             ? $rawSort
             : 'recent';
+        $rawAlert = $query['alerte'] ?? null;
+        $alert = is_string($rawAlert) && in_array($rawAlert, ['stock-bas', 'en-retard'], true)
+            ? $rawAlert
+            : '';
 
-        $rows = $this->reservations->listAll($status, $date, $sort, $client);
+        $rows = $this->reservations->listAll($status, $date, $sort, $client, $alert);
         $total = 0.0;
         foreach ($rows as $row) {
             if ($row['statut_reservation'] === 'confirmée') {
@@ -83,6 +87,7 @@ class AdminReservationController
             'statut' => $status,
             'date' => $date,
             'client' => $client,
+            'alerte' => $alert,
             'sort' => $sort,
             'total_confirme' => $total,
             'ca_global' => $this->reservations->sumConfirmed(),

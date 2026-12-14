@@ -26,6 +26,9 @@ class Reservation extends ActiveRecord
     /** Statuts métier autorisés (identiques aux contraintes de la migration d'intégrité). */
     private const STATUSES = ['en attente', 'confirmée', 'annulée', 'expirée'];
 
+    /** Seuil fixe de places libres restantes déclenchant l'alerte de stock bas. */
+    private const LOW_STOCK_THRESHOLD = 3;
+
     public function __construct(SimplePdo $databaseConnection)
     {
         $this->db = $databaseConnection;
@@ -230,10 +233,18 @@ class Reservation extends ActiveRecord
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function listAll(string $status, string $date, string $sort, string $client): array
+    public function listAll(string $status, string $date, string $sort, string $client, string $alert = ''): array
     {
         $sql = $this->listSelect() . ' WHERE r.deleted_at IS NULL';
         $params = [];
+
+        if ($alert === 'en-retard') {
+            $sql .= " AND r.statut_reservation = 'en attente'"
+                . ' AND datetime(d.date_depart) < CURRENT_TIMESTAMP';
+        } elseif ($alert === 'stock-bas') {
+            $sql .= ' AND r.id_depart IN (SELECT id_depart FROM ('
+                . $this->lowStockDeparturesSql() . ') AS low_stock)';
+        }
 
         if (in_array($status, self::STATUSES, true)) {
             $sql .= ' AND r.statut_reservation = ?';
@@ -378,6 +389,80 @@ class Reservation extends ActiveRecord
             "SELECT COALESCE(SUM(montant_reservation), 0) AS total
              FROM reservation WHERE deleted_at IS NULL AND statut_reservation = 'confirmée'"
         );
+    }
+
+    /**
+     * Alertes du tableau de bord, calculées côté base de données
+     * (une requête SQL par type d'alerte ; aucun comptage en PHP).
+     *
+     * @return array<int,array{icon:string,label:string,url:string}>
+     */
+    public function alerts(): array
+    {
+        $alerts = [];
+
+        $lowStock = (int) $this->scalar(
+            'SELECT COUNT(*) AS total FROM (' . $this->lowStockDeparturesSql() . ') AS low_stock'
+        );
+        if ($lowStock > 0) {
+            $alerts[] = [
+                'icon' => '⚠',
+                'label' => 'Stock bas : ' . $lowStock . ' départ(s) à venir avec '
+                    . self::LOW_STOCK_THRESHOLD . ' places libres ou moins',
+                'url' => '/admin/reservations?alerte=stock-bas',
+            ];
+        }
+
+        $late = (int) $this->scalar(
+            "SELECT COUNT(*) AS total FROM reservation r
+             JOIN depart_trajet d ON d.id_depart = r.id_depart
+             WHERE r.deleted_at IS NULL
+               AND r.statut_reservation = 'en attente'
+               AND datetime(d.date_depart) < CURRENT_TIMESTAMP"
+        );
+        if ($late > 0) {
+            $alerts[] = [
+                'icon' => '⏰',
+                'label' => 'Réservations en retard : ' . $late
+                    . ' réservation(s) en attente avec un départ déjà passé',
+                'url' => '/admin/reservations?alerte=en-retard',
+            ];
+        }
+
+        return $alerts;
+    }
+
+    /**
+     * Départs futurs programmés dont le nombre de places libres restantes
+     * est inférieur ou égal au seuil fixe. Une place est occupée si une
+     * réservation confirmée, ou en attente non expirée, l'utilise sur le
+     * même départ (même règle que getSeatsForDeparture()).
+     */
+    private function lowStockDeparturesSql(): string
+    {
+        return 'SELECT depart.id_depart, depart.gare_depart, depart.gare_arrivee, '
+            . 'depart.date_depart, depart.places_total, depart.places_occupees, '
+            . 'depart.places_total - depart.places_occupees AS places_libres '
+            . 'FROM ('
+            . 'SELECT d.id_depart, gd.libele AS gare_depart, ga.libele AS gare_arrivee, '
+            . 'd.date_depart, '
+            . '(SELECT COUNT(*) FROM place_voiture p WHERE p.id_voiture = d.id_voiture) AS places_total, '
+            . '(SELECT COUNT(DISTINCT detail.id_place_voiture) '
+            . 'FROM detail_reservation detail '
+            . 'JOIN reservation r ON r.id_reservation = detail.id_reservation '
+            . 'WHERE r.id_depart = d.id_depart AND r.deleted_at IS NULL '
+            . "AND (r.statut_reservation = 'confirmée' "
+            . "OR (r.statut_reservation = 'en attente' "
+            . 'AND datetime(r.expires_at) > CURRENT_TIMESTAMP))) AS places_occupees '
+            . 'FROM depart_trajet d '
+            . 'JOIN trajet t ON t.id_trajet = d.id_trajet AND t.deleted_at IS NULL '
+            . 'JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart '
+            . 'JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur '
+            . 'WHERE d.date_depart >= CURRENT_TIMESTAMP '
+            . "AND lower(trim(d.statut_depart)) IN ('prevu', 'prévu', 'programme', 'programmé', 'scheduled')"
+            . ') AS depart '
+            . 'WHERE depart.places_total - depart.places_occupees <= ' . (int) self::LOW_STOCK_THRESHOLD
+            . ' ORDER BY depart.date_depart';
     }
 
     /** @return array<int,array<string,mixed>> */

@@ -39,7 +39,7 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Corbeille et restauration | À faire | … |
-| 2 | Alertes du tableau de bord | À faire | … |
+| 2 | Alertes du tableau de bord | Terminé | 14-12-2026 |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
@@ -71,21 +71,56 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 14-12-2026 | les deux (avec IA) |
+| Alerte de commandes en retard | [x] | 14-12-2026 | les deux (avec IA) |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 14-12-2026 | les deux (avec IA) |
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 14-12-2026 | les deux (avec IA) |
+| Calcul des alertes réalisé côté base de données | [x] | 14-12-2026 | les deux (avec IA) |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+Adaptées à TransNosy (taxi-brousse) : le « produit » est un départ (`depart_trajet`) et la « commande » est une réservation (`reservation`).
+
+- Seuil de stock bas (valeur fixe ou propre à chaque produit) : **valeur fixe de 3 places libres restantes ou moins**. Les places libres d'un départ = total des places du véhicule (`place_voiture`) − places occupées par une réservation confirmée ou en attente non expirée sur ce départ (réservations supprimées logiquement exclues). Seuls les départs futurs programmés (`date_depart >= maintenant`, statut prévu/programmé) d'un trajet non supprimé sont concernés.
+- Critère d'une commande en retard : réservation **« en attente »** (non supprimée logiquement) dont le départ est **déjà passé** (`depart_trajet.date_depart < maintenant`) : le départ a eu lieu sans que la réservation soit confirmée.
+
+Chaque alerte affiche une icône (⚠ stock bas, ⏰ retard) **et** un texte avec le nombre concerné, puis son lien mène à `/admin/reservations?alerte=stock-bas` ou `?alerte=en-retard`, qui applique le même critère en base dans la liste des réservations. Le calcul est fait en SQL dans `Reservation::alerts()` (et `Reservation::listAll()` pour le filtre) ; le tableau de bord ne fait qu'afficher le résultat.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT depart.id_depart, depart.gare_depart, depart.gare_arrivee,
+       depart.date_depart, depart.places_total, depart.places_occupees,
+       depart.places_total - depart.places_occupees AS places_libres
+FROM (
+    SELECT d.id_depart,
+           gd.libele AS gare_depart,
+           ga.libele AS gare_arrivee,
+           d.date_depart,
+           (SELECT COUNT(*)
+            FROM place_voiture p
+            WHERE p.id_voiture = d.id_voiture) AS places_total,
+           (SELECT COUNT(DISTINCT detail.id_place_voiture)
+            FROM detail_reservation detail
+            JOIN reservation r
+              ON r.id_reservation = detail.id_reservation
+            WHERE r.id_depart = d.id_depart
+              AND r.deleted_at IS NULL
+              AND (r.statut_reservation = 'confirmée'
+                   OR (r.statut_reservation = 'en attente'
+                       AND datetime(r.expires_at) > CURRENT_TIMESTAMP))) AS places_occupees
+    FROM depart_trajet d
+    JOIN trajet t
+      ON t.id_trajet = d.id_trajet AND t.deleted_at IS NULL
+    JOIN gare_routier gd
+      ON gd.id_gare_routier = t.id_gare_routier_depart
+    JOIN gare_routier ga
+      ON ga.id_gare_routier = t.id_gare_routier_destinateur
+    WHERE d.date_depart >= CURRENT_TIMESTAMP
+      AND lower(trim(d.statut_depart)) IN ('prevu', 'prévu', 'programme', 'programmé', 'scheduled')
+) AS depart
+WHERE depart.places_total - depart.places_occupees <= 3
+ORDER BY depart.date_depart;
 ```
 
 ---
@@ -167,6 +202,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| 2 Alertes du tableau de bord | IA (OpenCode) | Implémenter les alertes stock bas / réservations en retard dans le tableau de bord, avec listes filtrées liées | Tests PHPUnit ajoutés (modèle + contrôleurs) relus et exécutés ; `composer check` vert ; vérification HTTP sur serveur local | Calcul SQL dans `Reservation::alerts()`, filtre `alerte` dans la liste admin des réservations, branchement dashboard, suivi complété |
 | … | … | … | … | … |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**

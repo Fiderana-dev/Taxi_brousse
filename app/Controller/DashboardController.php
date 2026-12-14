@@ -34,6 +34,7 @@ class DashboardController
             'period' => $period,
             'periods' => ['jour' => "Aujourd'hui", '7j' => '7 jours', '30j' => '30 jours'],
             'stats' => $this->reservations->stats($period),
+            'alerts' => $this->reservations->alerts(),
             'series' => $this->reservations->dailySeries($period),
             'ca_global' => $this->reservations->sumConfirmed(),
             'is_authenticated' => true,

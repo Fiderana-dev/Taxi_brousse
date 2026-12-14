@@ -130,6 +130,19 @@ header nav .disabled { color: #90a6c4; cursor: not-allowed; }
 .profile-icon { display: inline-flex; color: var(--orange); }
 .profile-icon svg { width: 1.5rem; height: 1.5rem; }
 
+/* Séparateur entre les liens publics et le groupe Administration (gestionnaires uniquement) */
+header nav .nav-separator {
+    flex: none;
+    width: 1px;
+    height: 1.25rem;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.header__cta { display: flex; align-items: center; }
+.header__cta-link { color: #dbe8f8; font-weight: 600; font-size: 0.94rem; }
+.header__cta-link:hover { color: #fff; text-decoration: none; }
+.header__cta .logout-form button { font-size: 0.94rem; }
+
 .logout-form { margin: 0; }
 .logout-form button {
     margin: 0;
@@ -501,6 +514,40 @@ footer a { color: var(--orange); }
 
 body.home-page main { max-width: 100%; margin: 0; padding: 0; }
 
+/* Navbar transparente posée sur le hero — home uniquement (voir la maquette de référence) */
+body.home-page header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+}
+body.home-page header nav { justify-content: center; }
+body.home-page .header__cta-link {
+    padding: 0.35rem 1.15rem;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    color: #fff;
+}
+body.home-page .header__cta-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    text-decoration: none;
+}
+body.home-page .header__cta .logout-form button {
+    padding: 0.35rem 1.15rem;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    color: #fff;
+}
+body.home-page .header__cta .logout-form button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+body.home-page .hero { padding-top: 7rem; }
+
 .hero {
     position: relative;
     overflow: hidden;
@@ -809,6 +856,8 @@ body.home-page main { max-width: 100%; margin: 0; padding: 0; }
 @media (max-width: 760px) {
     header { padding: 0.75rem 1rem; }
     header nav { justify-content: flex-start; gap: 0.3rem 0.8rem; font-size: 0.86rem; }
+    header nav .nav-separator { display: none; }
+    body.home-page header nav { justify-content: flex-start; }
     main { margin: 1.25rem auto 2rem; padding: 0 1rem; }
     .card { padding: 1.2rem; }
     .services__grid { grid-template-columns: repeat(2, 1fr); }
@@ -817,6 +866,7 @@ body.home-page main { max-width: 100%; margin: 0; padding: 0; }
     .reserve { grid-template-columns: 1fr; }
     .section { padding: 3rem 1rem; }
     .hero { padding: 3rem 1rem 2.5rem; }
+    body.home-page .hero { padding-top: 8.5rem; }
     .chart { gap: 0.3rem; }
     .chart__label { font-size: 0.65rem; }
 }
