@@ -152,12 +152,7 @@ class TypeVoitureController
             $this->app->redirect('/admin/types/' . $id);
             return;
         }
-        $vehicleCount = $this->types->vehicleCount($id);
-        if ($vehicleCount > 0) {
-            $this->session->set('types_error', 'Suppression impossible : ' . $vehicleCount . ' véhicule(s) utilisent encore ce type.');
-            $this->app->redirect('/admin/types/' . $id);
-            return;
-        }
+        // Suppression logique : les véhicules liés restent intacts.
         $this->session->delete('admin_types_csrf');
         if (!$this->types->softDelete($id)) {
             $this->session->set('types_error', 'Type introuvable ou déjà supprimé.');

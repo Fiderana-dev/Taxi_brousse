@@ -186,13 +186,7 @@ class TrajetController
             $this->app->redirect('/admin/trajets/' . $id);
             return;
         }
-        $dependencies = $this->trajets->deletionDependencies($id);
-        if ($dependencies['departures'] > 0 || $dependencies['reservations'] > 0 || $dependencies['payments'] > 0) {
-            $this->session->set('trajets_error', 'Suppression impossible : ce trajet possède ' . $dependencies['departures']
-                . ' départ(s), ' . $dependencies['reservations'] . ' réservation(s) et ' . $dependencies['payments'] . ' paiement(s).');
-            $this->app->redirect('/admin/trajets/' . $id);
-            return;
-        }
+        // Suppression logique : les données liées sont conservées séparément.
         $this->session->delete('admin_trajets_csrf');
         if (!$this->trajets->softDelete($id)) {
             $this->session->set('trajets_error', 'Trajet introuvable ou déjà supprimé.');
