@@ -203,13 +203,13 @@ class ConnexionControllerTest extends TestCase
 
         $badApp = $this->createAppMock(['csrf_token' => 'wrong-token']);
         $badApp->expects($this->once())->method('redirect')->with('/');
-        $controller = new ConnexionController($badApp, $this->db, $this->session, $flash);
+        $controller = new ConnexionController($badApp, $this->db, $this->session, null, $flash);
         $controller->logout();
         $this->assertSame(1, $this->session->get('user_id'));
 
         $goodApp = $this->createAppMock(['csrf_token' => 'valid-logout-token']);
         $goodApp->expects($this->once())->method('redirect')->with('/');
-        $controller = new ConnexionController($goodApp, $this->db, $this->session, $flash);
+        $controller = new ConnexionController($goodApp, $this->db, $this->session, null, $flash);
         $controller->logout();
 
         $this->assertNull($this->session->get('user_id'));

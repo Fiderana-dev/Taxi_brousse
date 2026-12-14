@@ -7,6 +7,7 @@ $period = isset($period) && is_string($period) ? $period : '7j';
 $periods = isset($periods) && is_array($periods) ? $periods : [];
 $stats = isset($stats) && is_array($stats) ? $stats : [];
 $series = isset($series) && is_array($series) ? $series : [];
+$alerts = isset($alerts) && is_array($alerts) ? $alerts : [];
 $caGlobal = isset($ca_global) && is_numeric($ca_global) ? (float) $ca_global : 0.0;
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $money = static fn(float $value): string => number_format($value, 0, ',', ' ') . ' Ar';
