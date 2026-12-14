@@ -8,6 +8,7 @@ $user_role = isset($user_role) && is_string($user_role) ? $user_role : '';
 $email_verified = isset($email_verified) && $email_verified === true;
 $logout_csrf_token = isset($logout_csrf_token) && is_string($logout_csrf_token) ? $logout_csrf_token : '';
 $body_class = isset($body_class) && is_string($body_class) ? $body_class : '';
+$preferred_language = isset($preferred_language) && $preferred_language === 'en' ? 'en' : 'fr';
 $extra_head = isset($extra_head) && is_string($extra_head) ? $extra_head : '';
 $content = isset($content) && is_string($content) ? $content : '';
 $breadcrumbs = isset($breadcrumbs) && is_array($breadcrumbs) ? $breadcrumbs : [];
@@ -60,6 +61,7 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
                     <a href="<?= $escape($base_url) ?>admin/types">Types</a>
                     <a href="<?= $escape($base_url) ?>admin/reservations">Réservations</a>
                     <a href="<?= $escape($base_url) ?>admin/journal">Journal</a>
+                    <a href="<?= $escape($base_url) ?>admin/corbeille">Corbeille</a>
                 <?php endif; ?>
                 <form class="logout-form" method="post" action="<?= $escape($base_url) ?>deconnexion">
                     <input type="hidden" name="csrf_token" value="<?= $escape($logout_csrf_token) ?>">

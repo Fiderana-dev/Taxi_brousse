@@ -468,6 +468,15 @@ class Reservation extends ActiveRecord
         return $this->db->runQuery($sql, $params)->rowCount() > 0;
     }
 
+    public function restore(int $id): bool
+    {
+        $row = $this->db->runQuery(
+            'UPDATE reservation SET deleted_at=NULL WHERE id_reservation=? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $row->rowCount() > 0;
+    }
+
     /** Suppression définitive (admin) : cascade sur les lignes et les paiements. */
     public function hardDelete(int $id): bool
     {
@@ -475,7 +484,7 @@ class Reservation extends ActiveRecord
         try {
             $this->db->runQuery('DELETE FROM detail_reservation WHERE id_reservation = ?', [$id]);
             $this->db->runQuery('DELETE FROM paiement WHERE id_reservation = ?', [$id]);
-            $deleted = $this->db->runQuery('DELETE FROM reservation WHERE id_reservation = ?', [$id]);
+            $deleted = $this->db->runQuery('DELETE FROM reservation WHERE id_reservation = ? AND deleted_at IS NOT NULL', [$id]);
             $this->db->commit();
             return $deleted->rowCount() > 0;
         } catch (PDOException $exception) {

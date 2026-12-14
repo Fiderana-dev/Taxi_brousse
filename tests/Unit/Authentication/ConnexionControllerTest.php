@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Features\Authentication\Controller\ConnexionController;
+use App\Utils\Flash;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Response;
@@ -142,6 +143,31 @@ class ConnexionControllerTest extends TestCase
         )->fetchColumn();
         $this->assertNotSame('legacy password', $storedHash);
         $this->assertTrue(password_verify('legacy password', $storedHash));
+    }
+
+    public function testLogoutClearsSessionOnlyWithValidCsrf(): void
+    {
+        $this->session->set('logout_csrf_token', 'valid-logout-token');
+        $this->session->set('user_id', 1);
+        $this->session->set('user_name', 'Utilisateur test');
+        $this->session->set('role', 'user');
+
+        $flash = new Flash($this->session);
+
+        $badApp = $this->createAppMock(['csrf_token' => 'wrong-token']);
+        $badApp->expects($this->once())->method('redirect')->with('/');
+        $controller = new ConnexionController($badApp, $this->db, $this->session, $flash);
+        $controller->logout();
+        $this->assertSame(1, $this->session->get('user_id'));
+
+        $goodApp = $this->createAppMock(['csrf_token' => 'valid-logout-token']);
+        $goodApp->expects($this->once())->method('redirect')->with('/');
+        $controller = new ConnexionController($goodApp, $this->db, $this->session, $flash);
+        $controller->logout();
+
+        $this->assertNull($this->session->get('user_id'));
+        $this->assertNull($this->session->get('role'));
+        $this->assertSame('Vous êtes déconnecté. À bientôt !', $flash->peek('deconnexion_success'));
     }
 
     /**

@@ -60,6 +60,7 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
                     <a href="<?= $escape($base_url) ?>admin/types">Types</a>
                     <a href="<?= $escape($base_url) ?>admin/reservations">Réservations</a>
                     <a href="<?= $escape($base_url) ?>admin/journal">Journal</a>
+                    <a href="<?= $escape($base_url) ?>admin/corbeille">Corbeille</a>
                 <?php endif; ?>
                 <form class="logout-form" method="post" action="<?= $escape($base_url) ?>deconnexion">
                     <input type="hidden" name="csrf_token" value="<?= $escape($logout_csrf_token) ?>">

@@ -103,8 +103,11 @@ class TypeVoiture extends ActiveRecord
 
     public function deleteType(int $id): bool
     {
-        $this->db->runQuery('DELETE FROM type_voiture WHERE id_type_voiture = ?', [$id]);
-        return true;
+        $deleted = $this->db->runQuery(
+            'DELETE FROM type_voiture WHERE id_type_voiture=? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $deleted->rowCount() > 0;
     }
 
     /** Suppression normale : la catégorie disparaît des listes, ses véhicules restent intacts. */

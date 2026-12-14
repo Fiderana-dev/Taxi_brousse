@@ -6,6 +6,7 @@ namespace App\Features\Authentication\Controller;
 
 use App\Features\Authentication\Model\Utilisateur;
 use App\Utils\Audit;
+use App\Utils\Flash;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -27,12 +28,21 @@ class ConnexionController
     /** @var Audit */
     private $audit;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Audit $audit = null)
-    {
+    /** @var Flash */
+    private $flash;
+
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        ?Flash $flash = null,
+        ?Audit $audit = null
+    ) {
         $this->app = $app;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
         $this->db = $db;
+        $this->flash = $flash ?? new Flash($session);
         $this->audit = $audit ?? new Audit($db);
     }
 
@@ -126,6 +136,35 @@ class ConnexionController
         $this->session->set('role', 'user');
         $this->session->set('email_verified', $verified);
         $this->audit->log((int) $user->id_utilisateur, 'login', 'utilisateur:' . (int) $user->id_utilisateur);
+        $this->app->redirect('/');
+    }
+
+    public function logout(): void
+    {
+        $data = $this->app->request()->data;
+        $token = $data['csrf_token'] ?? null;
+        $expected = $this->session->get('logout_csrf_token');
+
+        if (
+            !is_string($token)
+            || !is_string($expected)
+            || $expected === ''
+            || !hash_equals($expected, $token)
+        ) {
+            $this->app->redirect('/');
+            return;
+        }
+
+        $rawUserId = $this->session->get('user_id');
+        $userId = is_int($rawUserId) && $rawUserId > 0 ? $rawUserId : null;
+
+        foreach (['user_id', 'user_name', 'role', 'email_verified', 'logout_csrf_token'] as $key) {
+            $this->session->delete($key);
+        }
+
+        $this->audit->log($userId, 'logout', 'session');
+        $this->session->regenerate(true);
+        $this->flash->set('deconnexion_success', 'Vous êtes déconnecté. À bientôt !');
         $this->app->redirect('/');
     }
 

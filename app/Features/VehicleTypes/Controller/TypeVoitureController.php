@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\VehicleTypes\Controller;
 
 use App\Features\VehicleTypes\Model\TypeVoiture;
+use App\Utils\Audit;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -14,12 +15,14 @@ class TypeVoitureController
     private Engine $app;
     private TypeVoiture $types;
     private Session $session;
+    private Audit $audit;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Audit $audit = null)
     {
         $this->app = $app;
         $this->types = new TypeVoiture($db);
         $this->session = $session;
+        $this->audit = $audit ?? new Audit($db);
     }
 
     public function index(): void
@@ -156,8 +159,61 @@ class TypeVoitureController
             return;
         }
         $this->session->delete('admin_types_csrf');
-        $this->types->deleteType($id);
-        $this->session->set('types_success', 'Type de voiture supprimé avec succès.');
+        if (!$this->types->softDelete($id)) {
+            $this->session->set('types_error', 'Type introuvable ou déjà supprimé.');
+            $this->app->redirect('/admin/types');
+            return;
+        }
+        $actor = $this->session->get('user_id');
+        $this->audit->log(is_int($actor) ? $actor : null, 'vehicle_type_soft_deleted', 'type_voiture:' . $id);
+        $this->session->set('types_success', 'Type déplacé dans la corbeille.');
+        $this->app->redirect('/admin/types');
+    }
+
+    /** @param array<string,mixed> $params */
+    public function restore(array $params): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null)) {
+            $this->session->set('types_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/types');
+            return;
+        }
+        $this->session->delete('admin_types_csrf');
+        if (!$this->types->restore($id)) {
+            $this->session->set('types_error', 'Type introuvable ou déjà restauré.');
+        } else {
+            $actor = $this->session->get('user_id');
+            $this->audit->log(is_int($actor) ? $actor : null, 'vehicle_type_restored', 'type_voiture:' . $id);
+            $this->session->set('types_success', 'Type restauré. Les véhicules liés ne sont pas restaurés automatiquement.');
+        }
+        $this->app->redirect('/admin/types/' . $id);
+    }
+
+    /** @param array<string,mixed> $params */
+    public function destroyPermanently(array $params): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null)) {
+            $this->session->set('types_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/types');
+            return;
+        }
+        if ($this->types->vehicleCount($id) > 0) {
+            $this->session->set('types_error', 'Suppression définitive impossible : des véhicules utilisent encore ce type.');
+            $this->app->redirect('/admin/types/' . $id);
+            return;
+        }
+        $this->session->delete('admin_types_csrf');
+        if (!$this->types->deleteType($id)) {
+            $this->session->set('types_error', 'Type introuvable.');
+        } else {
+            $actor = $this->session->get('user_id');
+            $this->audit->log(is_int($actor) ? $actor : null, 'vehicle_type_hard_deleted', 'type_voiture:' . $id);
+            $this->session->set('types_success', 'Type supprimé définitivement.');
+        }
         $this->app->redirect('/admin/types');
     }
 

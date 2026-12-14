@@ -180,6 +180,23 @@ class AdminReservationController
     }
 
     /** @param mixed $params */
+    public function restore($params): void
+    {
+        $id = $this->parseOptionalId(is_array($params) ? ($params['id'] ?? null) : $params);
+        if ($id === null || !$this->validAction()) {
+            $this->fail('Action refusée : formulaire expiré.', '/admin/reservations');
+            return;
+        }
+        if (!$this->reservations->restore($id)) {
+            $this->fail('Réservation introuvable ou déjà restaurée.', '/admin/reservations');
+            return;
+        }
+        $this->audit->log($this->actorId(), 'reservation_restored', 'reservation:' . $id);
+        $this->flash->set('admin_reservations_success', 'Réservation restaurée. Les données liées restent inchangées.');
+        $this->app->redirect('/admin/reservations/' . $id);
+    }
+
+    /** @param mixed $params */
     public function destroyPermanently($params): void
     {
         $id = $this->parseOptionalId(is_array($params) ? ($params['id'] ?? null) : $params);

@@ -281,6 +281,7 @@ class Trajet extends ActiveRecord
              FROM trajet t
              JOIN gare_routier gd ON gd.id_gare_routier = t.id_gare_routier_depart
              JOIN gare_routier ga ON ga.id_gare_routier = t.id_gare_routier_destinateur
+             WHERE t.deleted_at IS NULL
              ORDER BY t.id_trajet'
         )->fetchAll();
     }
@@ -394,12 +395,30 @@ class Trajet extends ActiveRecord
         $this->db->beginTransaction();
         try {
             $this->db->runQuery('DELETE FROM frais_trajet WHERE id_trajet = ?', [$id]);
-            $this->db->runQuery('DELETE FROM trajet WHERE id_trajet = ?', [$id]);
+            $deleted = $this->db->runQuery('DELETE FROM trajet WHERE id_trajet = ?', [$id]);
             $this->db->commit();
-            return true;
+            return $deleted->rowCount() > 0;
         } catch (PDOException $exception) {
             $this->db->rollBack();
             throw $exception;
         }
+    }
+
+    public function softDelete(int $id): bool
+    {
+        $deleted = $this->db->runQuery(
+            'UPDATE trajet SET deleted_at=CURRENT_TIMESTAMP WHERE id_trajet=? AND deleted_at IS NULL',
+            [$id]
+        );
+        return $deleted->rowCount() > 0;
+    }
+
+    public function restore(int $id): bool
+    {
+        $restored = $this->db->runQuery(
+            'UPDATE trajet SET deleted_at=NULL WHERE id_trajet=? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $restored->rowCount() > 0;
     }
 }
