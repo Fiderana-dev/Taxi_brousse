@@ -142,6 +142,7 @@ header nav .disabled { color: #90a6c4; cursor: not-allowed; }
     cursor: pointer;
 }
 .logout-form button:hover { color: var(--orange); }
+.profile-logout-form { margin-top: 1.5rem; }
 
 /* ---------- Mise en page ---------- */
 main {
@@ -824,4 +825,14 @@ body.home-page main { max-width: 100%; margin: 0; padding: 0; }
 
 @media (max-width: 420px) {
     .hero__image { display: block; max-width: 260px; }
+}
+
+/* ---------- Bannière de perte de connexion ---------- */
+.offline-banner {
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--warning);
+    border-radius: var(--radius);
+    background: var(--orange-soft);
+    color: var(--orange-dark);
 }

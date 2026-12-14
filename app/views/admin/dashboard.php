@@ -40,6 +40,22 @@ ob_start();
     </div>
 </section>
 
+<?php if ($alerts !== []): ?>
+<section class="card" aria-labelledby="dashboard-alertes">
+    <h2 id="dashboard-alertes">Alertes</h2>
+    <ul>
+        <?php foreach ($alerts as $alert): ?>
+            <li>
+                <span aria-hidden="true"><?= $escape((string) ($alert['icon'] ?? '')) ?></span>
+                <a href="<?= $escape($base_url . ltrim((string) ($alert['url'] ?? ''), '/')) ?>">
+                    <?= $escape((string) ($alert['label'] ?? '')) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
+
 <section class="card">
     <h2>Évolution des réservations</h2>
     <p class="meta">

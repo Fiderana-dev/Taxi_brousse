@@ -35,15 +35,15 @@ class ConnexionController
         Engine $app,
         SimplePdo $db,
         Session $session,
-        ?Flash $flash = null,
-        ?Audit $audit = null
+        ?Audit $audit = null,
+        ?Flash $flash = null
     ) {
         $this->app = $app;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
         $this->db = $db;
-        $this->flash = $flash ?? new Flash($session);
         $this->audit = $audit ?? new Audit($db);
+        $this->flash = $flash ?? new Flash($session);
     }
 
     public function index(): void
@@ -157,11 +157,9 @@ class ConnexionController
 
         $rawUserId = $this->session->get('user_id');
         $userId = is_int($rawUserId) && $rawUserId > 0 ? $rawUserId : null;
-
         foreach (['user_id', 'user_name', 'role', 'email_verified', 'logout_csrf_token'] as $key) {
             $this->session->delete($key);
         }
-
         $this->audit->log($userId, 'logout', 'session');
         $this->session->regenerate(true);
         $this->flash->set('deconnexion_success', 'Vous êtes déconnecté. À bientôt !');

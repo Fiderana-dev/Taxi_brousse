@@ -10,6 +10,7 @@ $errors = isset($errors) && is_array($errors) ? $errors : [];
 $error = isset($error) && is_string($error) ? $error : '';
 $success = isset($success) && is_string($success) ? $success : '';
 $csrf = isset($csrf_token) && is_string($csrf_token) ? $csrf_token : '';
+$logoutCsrf = isset($logout_csrf_token) && is_string($logout_csrf_token) ? $logout_csrf_token : '';
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 ob_start();
@@ -79,6 +80,10 @@ ob_start();
     </form>
 
     <p><a href="<?= $escape($base_url . 'profil/mot-de-passe') ?>">Changer mon mot de passe</a></p>
+    <form class="profile-logout-form" method="post" action="<?= $escape($base_url . 'deconnexion') ?>">
+        <input type="hidden" name="csrf_token" value="<?= $escape($logoutCsrf) ?>">
+        <button class="btn btn--danger" type="submit">Déconnexion</button>
+    </form>
 </section>
 <?php
 $content = (string) ob_get_clean();

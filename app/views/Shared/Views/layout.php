@@ -62,13 +62,8 @@ $is_manager = in_array($user_role, ['admin', 'gestionnaire'], true);
                     <a href="<?= $escape($base_url) ?>admin/journal">Journal</a>
                     <a href="<?= $escape($base_url) ?>admin/corbeille">Corbeille</a>
                 <?php endif; ?>
-                <form class="logout-form" method="post" action="<?= $escape($base_url) ?>deconnexion">
-                    <input type="hidden" name="csrf_token" value="<?= $escape($logout_csrf_token) ?>">
-                    <button type="submit"><span aria-hidden="true">⏻</span> Déconnexion</button>
-                </form>
             <?php else: ?>
                 <a href="<?= $escape($base_url) ?>connexion">Se connecter</a>
-                <a href="<?= $escape($base_url) ?>inscription">S'inscrire</a>
             <?php endif; ?>
         </nav>
     </header>
