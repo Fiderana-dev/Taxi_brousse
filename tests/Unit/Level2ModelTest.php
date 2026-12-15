@@ -97,6 +97,14 @@ class Level2ModelTest extends TestCase
         $this->assertSame('annulée', $detail['statut_reservation']);
         $this->assertSame(16000.0, (float) $detail['montant_reservation']);
         $this->assertSame(16000.0, (float) $detail['total_lignes']);
+        $history = $this->db->runQuery(
+            'SELECT ancien_statut, nouveau_statut, id_acteur
+             FROM historique_statut_reservation WHERE id_reservation = 1 ORDER BY id DESC LIMIT 1'
+        )->fetch();
+        $this->assertIsArray($history);
+        $this->assertSame('confirmée', $history['ancien_statut']);
+        $this->assertSame('annulée', $history['nouveau_statut']);
+        $this->assertSame(1, (int) $history['id_acteur']);
         $this->assertFalse($reservations->cancel(1, 2)); // un autre client ne peut pas l'annuler
     }
 

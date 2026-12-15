@@ -93,6 +93,16 @@ class ReservationControllerTest extends TestCase
             )'
         );
         $this->db->exec(
+            'CREATE TABLE historique_statut_reservation (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_reservation INTEGER NOT NULL,
+                ancien_statut TEXT NULL,
+                nouveau_statut TEXT NOT NULL,
+                change_at TEXT NOT NULL,
+                id_acteur INTEGER NULL
+            )'
+        );
+        $this->db->exec(
             'CREATE TABLE detail_reservation (
                 id_detail_reservation INTEGER PRIMARY KEY AUTOINCREMENT,
                 id_reservation INTEGER NOT NULL,
@@ -328,6 +338,14 @@ class ReservationControllerTest extends TestCase
             0,
             (int) $this->db->runQuery('SELECT COUNT(*) FROM paiement')->fetchColumn()
         );
+        $history = $this->db->runQuery(
+            'SELECT ancien_statut, nouveau_statut, id_acteur
+             FROM historique_statut_reservation'
+        )->fetch();
+        $this->assertIsArray($history);
+        $this->assertNull($history['ancien_statut']);
+        $this->assertSame('en attente', $history['nouveau_statut']);
+        $this->assertSame(1, (int) $history['id_acteur']);
     }
 
     public function testSeatSubmissionRejectsInvalidCsrfWithoutCreatingReservation(): void
@@ -357,6 +375,10 @@ class ReservationControllerTest extends TestCase
         $controller->selectSeats();
 
         $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM reservation')->fetchColumn());
+        $this->assertSame(
+            0,
+            (int) $this->db->runQuery('SELECT COUNT(*) FROM historique_statut_reservation')->fetchColumn()
+        );
     }
 
     public function testDestinationNotConnectedToDepartureStationIsRejected(): void

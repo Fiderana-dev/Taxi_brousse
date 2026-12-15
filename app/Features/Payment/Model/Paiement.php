@@ -291,9 +291,9 @@ class Paiement extends ActiveRecord
         );
     }
 
-    public function validatePayment(int $paymentId): void
+    public function validatePayment(int $paymentId, ?int $actorId = null): void
     {
-        $this->inTransaction(function () use ($paymentId): void {
+        $this->inTransaction(function () use ($paymentId, $actorId): void {
             $payment = $this->getPaymentForUpdate($paymentId);
             $this->assertPendingPaymentCanBeValidated($payment);
 
@@ -321,6 +321,19 @@ class Paiement extends ActiveRecord
             if ($statement->rowCount() !== 1) {
                 throw new RuntimeException('La réservation a expiré ou a déjà changé de statut.');
             }
+
+            $this->db->runQuery(
+                'INSERT INTO historique_statut_reservation
+                    (id_reservation, ancien_statut, nouveau_statut, change_at, id_acteur)
+                 VALUES (?, ?, ?, ?, ?)',
+                [
+                    (int) $payment['id_reservation'],
+                    'en attente',
+                    'confirmée',
+                    date('Y-m-d H:i:s'),
+                    $actorId,
+                ]
+            );
         });
     }
 

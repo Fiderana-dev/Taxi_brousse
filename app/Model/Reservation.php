@@ -554,6 +554,7 @@ class Reservation extends ActiveRecord
         return $this->db->runQuery($sql, $params)->rowCount() > 0;
     }
 
+<<<<<<< Updated upstream
     public function restore(int $id): bool
     {
         $row = $this->db->runQuery(
@@ -565,10 +566,14 @@ class Reservation extends ActiveRecord
 
 
     /** Suppression définitive (admin) : cascade sur les lignes et les paiements. */
+=======
+    /** Suppression définitive (admin) : cascade sur les lignes, paiements et historique. */
+>>>>>>> Stashed changes
     public function hardDelete(int $id): bool
     {
         $this->db->beginTransaction();
         try {
+            $this->db->runQuery('DELETE FROM historique_statut_reservation WHERE id_reservation = ?', [$id]);
             $this->db->runQuery('DELETE FROM detail_reservation WHERE id_reservation = ?', [$id]);
             $this->db->runQuery('DELETE FROM paiement WHERE id_reservation = ?', [$id]);
             $deleted = $this->db->runQuery('DELETE FROM reservation WHERE id_reservation = ? AND deleted_at IS NOT NULL', [$id]);

@@ -123,6 +123,12 @@ class Reservation extends ActiveRecord
                 [$userId, $departureId, count($normalizedSeatIds), $total]
             );
             $reservationId = (int) $this->db->lastInsertId();
+            $this->db->runQuery(
+                'INSERT INTO historique_statut_reservation
+                    (id_reservation, ancien_statut, nouveau_statut, change_at, id_acteur)
+                 VALUES (?, NULL, ?, ?, ?)',
+                [$reservationId, 'en attente', date('Y-m-d H:i:s'), $userId]
+            );
 
             $insertSeat = $this->db->prepare(
                 'INSERT INTO detail_reservation (id_reservation, id_place_voiture, prix)

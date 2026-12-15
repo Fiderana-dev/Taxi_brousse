@@ -68,21 +68,39 @@ class AdminController
             || $password === ''
             || strlen($password) > 4096
         ) {
+            $this->audit->log(
+                null,
+                'admin_login_failed',
+                'admin_login',
+                ['email_hash' => hash('sha256', $email)]
+            );
             $this->renderLogin('Adresse e-mail ou mot de passe incorrect.', 401);
             return;
         }
 
         $admin = $this->admin->findByEmail($email);
         if ($admin === null || !$admin->verifyPassword($password)) {
+            $this->audit->log(
+                null,
+                'admin_login_failed',
+                'admin_login',
+                ['email_hash' => hash('sha256', $email)]
+            );
             $this->renderLogin('Adresse e-mail ou mot de passe incorrect.', 401);
             return;
         }
 
+        $adminId = (int) $admin->id_admin;
+        $adminName = (string) $admin->nom_admin;
         $this->session->regenerate(true);
         $this->session->delete('user_id');
         $this->session->delete('user_name');
-        $this->session->set('admin_id', (int) $admin->id_admin);
-        $this->session->set('admin_name', (string) $admin->nom_admin);
+        $this->session->set('admin_id', $adminId);
+        $this->session->set('admin_name', $adminName);
+        $this->audit->log(null, 'admin_login', 'admin:' . $adminId, [
+            'admin_id' => $adminId,
+            'admin_name' => $adminName,
+        ]);
         $this->app->redirect('/admin/paiements');
     }
 
@@ -100,6 +118,13 @@ class AdminController
             return;
         }
 
+        $adminId = $this->session->get('admin_id');
+        if (is_int($adminId)) {
+            $this->audit->log(null, 'admin_logout', 'admin:' . $adminId, [
+                'admin_id' => $adminId,
+                'admin_name' => (string) $this->session->get('admin_name', ''),
+            ]);
+        }
         $this->session->delete('admin_id');
         $this->session->delete('admin_name');
         $this->session->delete('admin_payment_csrf_token');
@@ -213,7 +238,13 @@ class AdminController
         }
 
         try {
-            $this->paiement->{$operation}($paymentId);
+            if ($operation === 'validatePayment') {
+                $rawAdminId = $this->session->get('admin_id');
+                $actorId = is_int($rawAdminId) && $rawAdminId > 0 ? $rawAdminId : null;
+                $this->paiement->validatePayment($paymentId, $actorId);
+            } else {
+                $this->paiement->{$operation}($paymentId);
+            }
         } catch (RuntimeException $exception) {
             $this->session->set('admin_payment_error', $exception->getMessage());
             $this->app->redirect('/admin/paiements');
