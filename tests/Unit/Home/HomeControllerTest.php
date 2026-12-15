@@ -33,4 +33,35 @@ class HomeControllerTest extends TestCase
         $controller = new HomeController($app, $session);
         $controller->index();
     }
+
+    public function testWelcomeShowsVehicleTypeImagesInFeatureCards(): void
+    {
+        $base_url = '/';
+        $csp_nonce = 'test-nonce';
+        $is_authenticated = false;
+        $user_role = '';
+        $email_verified = false;
+        $logout_csrf_token = '';
+
+        ob_start();
+        require dirname(__DIR__, 3) . '/app/views/Home/Views/welcome.php';
+        $html = (string) ob_get_clean();
+
+        $expectedImages = [
+            'petits-groupes-familles.png',
+            'groupes-evenements.png',
+            'longues-courtes-distances.png',
+        ];
+        foreach ($expectedImages as $image) {
+            $this->assertStringContainsString(
+                'src="/assets/images/type-voiture/' . $image . '"',
+                $html
+            );
+            $this->assertFileExists(
+                dirname(__DIR__, 3) . '/public/assets/images/type-voiture/' . $image
+            );
+        }
+        $this->assertStringNotContainsString('<!-- <svg viewBox="0 0 160 90"', $html);
+        $this->assertStringContainsString('class="header__cta-link" href="/connexion"', $html);
+    }
 }

@@ -63,6 +63,22 @@ ob_start();
         <button class="btn btn--primary" type="submit"><span class="button-label">Enregistrer</span></button>
     </form>
 
+    <?php $preferences = isset($preferences) && is_array($preferences) ? $preferences : ['langue' => 'fr', 'notifications' => true]; ?>
+    <h2><?= $escape(((string) ($preferences['langue'] ?? 'fr') === 'fr') ? 'Préférences' : 'Preferences') ?></h2>
+    <form method="post" action="<?= $escape($base_url . 'profil/preferences') ?>">
+        <input type="hidden" name="csrf_token" value="<?= $escape($csrf) ?>">
+        <label for="profil-langue"><?= $escape(((string) ($preferences['langue'] ?? 'fr') === 'fr') ? 'Langue' : 'Language') ?></label>
+        <select id="profil-langue" name="langue">
+            <option value="fr" <?= ($preferences['langue'] ?? 'fr') === 'fr' ? 'selected' : '' ?>>Français</option>
+            <option value="en" <?= ($preferences['langue'] ?? 'fr') === 'en' ? 'selected' : '' ?>>English</option>
+        </select>
+        <label>
+            <input type="checkbox" name="notifications" value="1" <?= ($preferences['notifications'] ?? true) ? 'checked' : '' ?>>
+            <?= $escape(((string) ($preferences['langue'] ?? 'fr') === 'fr') ? 'Activer les notifications' : 'Enable notifications') ?>
+        </label>
+        <button class="btn btn--primary" type="submit"><span class="button-label"><?= $escape(((string) ($preferences['langue'] ?? 'fr') === 'fr') ? 'Enregistrer les préférences' : 'Save preferences') ?></span></button>
+    </form>
+
     <p><a href="<?= $escape($base_url . 'profil/mot-de-passe') ?>">Changer mon mot de passe</a></p>
     <form class="profile-logout-form" method="post" action="<?= $escape($base_url . 'deconnexion') ?>">
         <input type="hidden" name="csrf_token" value="<?= $escape($logoutCsrf) ?>">

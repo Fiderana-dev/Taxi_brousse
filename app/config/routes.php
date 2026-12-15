@@ -8,6 +8,7 @@
  */
 
 use App\Controller\AdminReservationController;
+use App\Controller\CorbeilleController;
 use App\Controller\CatalogueController;
 use App\Controller\DashboardController;
 use App\Controller\JournalController;
@@ -66,6 +67,7 @@ $router->group('', function (Router $router) {
 
     $router->get('/profil', [ProfilController::class, 'index']);
     $router->post('/profil', [ProfilController::class, 'update']);
+    $router->post('/profil/preferences', [ProfilController::class, 'updatePreferences']);
     $router->get('/profil/mot-de-passe', [ProfilController::class, 'passwordForm']);
     $router->post('/profil/mot-de-passe', [ProfilController::class, 'changePassword']);
 
@@ -81,6 +83,9 @@ $router->group('', function (Router $router) {
 $router->group('/admin', function (Router $router) {
     $router->get('/dashboard', [DashboardController::class, 'index']);
     $router->get('/journal', [JournalController::class, 'index']);
+    $router->get('/corbeille', [CorbeilleController::class, 'index']);
+    $router->post('/corbeille/restaurer', [CorbeilleController::class, 'restore']);
+    $router->post('/corbeille/supprimer-definitif', [CorbeilleController::class, 'destroy']);
 
     $router->get('/trajets', [TrajetController::class, 'index']);
     $router->get('/trajets/nouveau', [TrajetController::class, 'create']);
@@ -107,5 +112,6 @@ $router->group('/admin', function (Router $router) {
     $router->post('/reservations/@id/confirmer', [AdminReservationController::class, 'confirm']);
     $router->post('/reservations/@id/annuler', [AdminReservationController::class, 'cancel']);
     $router->post('/reservations/@id/supprimer', [AdminReservationController::class, 'softDelete']);
+    $router->post('/reservations/@id/restaurer', [AdminReservationController::class, 'restore']);
     $router->post('/reservations/@id/supprimer-definitif', [AdminReservationController::class, 'destroyPermanently']);
 }, [AdminAuthMiddleware::class, SecurityHeadersMiddleware::class]);

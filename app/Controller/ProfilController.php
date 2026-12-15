@@ -38,6 +38,9 @@ class ProfilController
     /** @var Audit */
     private $audit;
 
+    /** @var SimplePdo */
+    private $db;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
@@ -47,6 +50,7 @@ class ProfilController
         ?Audit $audit = null
     ) {
         $this->app = $app;
+        $this->db = $db;
         $this->utilisateur = new Utilisateur($db);
         $this->session = $session;
         $this->flash = $flash;
@@ -214,6 +218,46 @@ class ProfilController
         $this->app->redirect('/profil');
     }
 
+    public function updatePreferences(): void
+    {
+        if (!$this->isAuthenticated()) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null)) {
+            $this->renderProfile('La session du formulaire a expiré. Veuillez réessayer.', [], 400, ['form' => 'Session expirée']);
+            return;
+        }
+
+        $language = $data['langue'] ?? null;
+        $language = is_string($language) && in_array($language, ['fr', 'en'], true) ? $language : 'fr';
+        $notifications = ($data['notifications'] ?? null) === '1' ? 1 : 0;
+        $ownerType = $this->isAdminSession() ? 'admin' : 'user';
+
+        $this->db->runQuery(
+            'INSERT INTO user_preference(owner_type, owner_id, langue, notifications, updated_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(owner_type, owner_id) DO UPDATE SET
+               langue=excluded.langue,
+               notifications=excluded.notifications,
+               updated_at=excluded.updated_at',
+            [$ownerType, $this->userId(), $language, $notifications, date('Y-m-d H:i:s')]
+        );
+        $this->session->set('preferred_language', $language);
+        $this->session->set('notifications_enabled', $notifications === 1);
+        $this->audit->log($this->userId(), 'preferences_updated', $ownerType.':'.$this->userId(), [
+            'langue' => $language,
+            'notifications' => $notifications,
+        ]);
+        $this->flash->set('profil_success', $language === 'fr'
+            ? 'Vos préférences ont été enregistrées.'
+            : 'Your preferences have been saved.');
+        $this->app->redirect('/profil');
+    }
+
+
     /**
      * @param array<string,string> $errors
      * @param array<string,string> $old
@@ -233,9 +277,19 @@ class ProfilController
             'email' => $old['email'] ?? ($admin ? (string) ($profile['email_admin'] ?? '') : (string) ($profile['email_utilisateur'] ?? '')),
             'telephone' => $old['telephone'] ?? ($admin ? '' : (string) ($profile['telephone_utilisateur'] ?? '')),
         ];
+        $ownerType = $admin ? 'admin' : 'user';
+        $preference = $this->db->runQuery(
+            'SELECT langue, notifications FROM user_preference WHERE owner_type=? AND owner_id=?',
+            [$ownerType, $this->userId()]
+        )->fetch();
+        $language = is_array($preference) && in_array($preference['langue'], ['fr', 'en'], true)
+            ? (string) $preference['langue']
+            : 'fr';
+        $notifications = is_array($preference) ? (int) $preference['notifications'] === 1 : true;
 
         $this->app->render('profil/index', [
             'profile' => $values,
+            'preferences' => ['langue' => $language, 'notifications' => $notifications],
             'email_verified' => !$admin && $this->session->get('email_verified') === true,
             'pending_email' => $admin ? null : $this->utilisateur->pendingEmail($this->userId()),
             'is_admin' => $admin,

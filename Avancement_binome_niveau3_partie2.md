@@ -12,9 +12,9 @@
 | ETU 1 (numéro étudiant du membre 1) | … |
 | Membre 2 (nom, prénom) | … |
 | ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Contexte choisi (gargote, papeterie, autre) | Taxi-brousse (TransNosy) |
+| Nom du projet | Taxi_brousse |
+| Adresse du dépôt Git | https://github.com/Fiderana-dev/Taxi_brousse |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -38,8 +38,8 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | À faire | … |
-| 2 | Alertes du tableau de bord | À faire | … |
+| 1 | Corbeille et restauration | Terminé | 14-12-2026 |
+| 2 | Alertes du tableau de bord | Terminé | 14-12-2026 |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
@@ -51,19 +51,19 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 14-12-2026 | les deux (avec IA) |
+| Restauration d'un élément | [x] | 14-12-2026 | les deux (avec IA) |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 14-12-2026 | les deux (avec IA) |
+| Restauration et suppression définitive écrites dans le journal | [x] | 14-12-2026 | les deux (avec IA) |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 14-12-2026 | les deux (avec IA) |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+La restauration ne touche que l'élément restauré (`deleted_at` repassé à NULL) : ses données liées restent inchangées, rien n'est restauré en cascade. À l'inverse, la suppression définitive d'une réservation supprime en transaction ses lignes et ses paiements, tandis que celle d'un trajet ou d'un type de véhicule est refusée s'il reste des données liées (départs, véhicules). Justification : restaurer est réversible et ne doit pas réactiver silencieusement des éléments supprimés ; supprimer définitivement ne doit pas laisser d'orphelins ni casser les clés étrangères.
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+Non, pas de vidage automatique : l'application ne contient aucune purge planifiée et la suppression définitive se fait uniquement à la main, par un administrateur, depuis l'écran de la corbeille. La suppression définitive est irréversible ; un effacement automatique risquerait de détruire des données sans décision explicite. Si un délai devait être adopté plus tard, il faudrait le valider avec l'enseignant et journaliser chaque purge.
 
 ---
 
@@ -71,21 +71,56 @@ Détail des choix et des tests : [Avancement_binome_niveau3_partie1.md](Avanceme
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 14-12-2026 | les deux (avec IA) |
+| Alerte de commandes en retard | [x] | 14-12-2026 | les deux (avec IA) |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 14-12-2026 | les deux (avec IA) |
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 14-12-2026 | les deux (avec IA) |
+| Calcul des alertes réalisé côté base de données | [x] | 14-12-2026 | les deux (avec IA) |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+Adaptées à TransNosy (taxi-brousse) : le « produit » est un départ (`depart_trajet`) et la « commande » est une réservation (`reservation`).
+
+- Seuil de stock bas (valeur fixe ou propre à chaque produit) : **valeur fixe de 3 places libres restantes ou moins**. Les places libres d'un départ = total des places du véhicule (`place_voiture`) − places occupées par une réservation confirmée ou en attente non expirée sur ce départ (réservations supprimées logiquement exclues). Seuls les départs futurs programmés (`date_depart >= maintenant`, statut prévu/programmé) d'un trajet non supprimé sont concernés.
+- Critère d'une commande en retard : réservation **« en attente »** (non supprimée logiquement) dont le départ est **déjà passé** (`depart_trajet.date_depart < maintenant`) : le départ a eu lieu sans que la réservation soit confirmée.
+
+Chaque alerte affiche une icône (⚠ stock bas, ⏰ retard) **et** un texte avec le nombre concerné, puis son lien mène à `/admin/reservations?alerte=stock-bas` ou `?alerte=en-retard`, qui applique le même critère en base dans la liste des réservations. Le calcul est fait en SQL dans `Reservation::alerts()` (et `Reservation::listAll()` pour le filtre) ; le tableau de bord ne fait qu'afficher le résultat.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT depart.id_depart, depart.gare_depart, depart.gare_arrivee,
+       depart.date_depart, depart.places_total, depart.places_occupees,
+       depart.places_total - depart.places_occupees AS places_libres
+FROM (
+    SELECT d.id_depart,
+           gd.libele AS gare_depart,
+           ga.libele AS gare_arrivee,
+           d.date_depart,
+           (SELECT COUNT(*)
+            FROM place_voiture p
+            WHERE p.id_voiture = d.id_voiture) AS places_total,
+           (SELECT COUNT(DISTINCT detail.id_place_voiture)
+            FROM detail_reservation detail
+            JOIN reservation r
+              ON r.id_reservation = detail.id_reservation
+            WHERE r.id_depart = d.id_depart
+              AND r.deleted_at IS NULL
+              AND (r.statut_reservation = 'confirmée'
+                   OR (r.statut_reservation = 'en attente'
+                       AND datetime(r.expires_at) > CURRENT_TIMESTAMP))) AS places_occupees
+    FROM depart_trajet d
+    JOIN trajet t
+      ON t.id_trajet = d.id_trajet AND t.deleted_at IS NULL
+    JOIN gare_routier gd
+      ON gd.id_gare_routier = t.id_gare_routier_depart
+    JOIN gare_routier ga
+      ON ga.id_gare_routier = t.id_gare_routier_destinateur
+    WHERE d.date_depart >= CURRENT_TIMESTAMP
+      AND lower(trim(d.statut_depart)) IN ('prevu', 'prévu', 'programme', 'programmé', 'scheduled')
+) AS depart
+WHERE depart.places_total - depart.places_occupees <= 3
+ORDER BY depart.date_depart;
 ```
 
 ---
@@ -167,15 +202,18 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| 2 Alertes du tableau de bord | IA (OpenCode) | Implémenter les alertes stock bas / réservations en retard dans le tableau de bord, avec listes filtrées liées | Tests PHPUnit ajoutés (modèle + contrôleurs) relus et exécutés ; `composer check` vert ; vérification HTTP sur serveur local | Calcul SQL dans `Reservation::alerts()`, filtre `alerte` dans la liste admin des réservations, branchement dashboard, suivi complété |
+| — Page d'accueil (images et navbar) | IA (OpenCode) | Brancher les 3 images « type de voiture » dans les cartes, navbar transparente sur la home, CTA connecté/déconnecté cohérent et ordre des liens admin | Tests de rendu PHPUnit relus et exécutés ; vérification HTTP des états connecté/déconnecté et des images (200) | Images recadrées/redimensionnées dans `public/`, CSS de la home, zone CTA unique dans les deux layouts, groupe Administration ordonné |
+| — (historique Git) | IA (OpenCode) | Retirer le co-auteur « OpenCode AI » des commits de la branche `dev` | Réécriture d'abord testée sur un clone jetable (arbres comparés identiques), puis force-push vérifié sur `origin/dev` | Réécriture minimale des 10 commits concernés par `commit-tree` (auteurs et dates conservés), sans toucher au code |
 | … | … | … | … | … |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Pour retirer le co-auteur « OpenCode AI », l'IA a d'abord proposé `git filter-branch` sur tout l'historique. Testée sur un clone jetable, cette méthode réécrivait aussi tous les commits signés (en-têtes de signature retirés) : les arbres étaient identiques, mais la branche `dev` ne partageait plus ses ancêtres avec `main`. Repéré en comparant le graphe avant/après sur le clone, méthode écartée au profit d'une réécriture minimale des seuls commits descendants concernés.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+Modifier un commit ancien change son identifiant (hash), donc aussi celui de tous les commits qui le suivent : un historique déjà partagé ne se corrige pas en douce, il faut re-pousser la branche modifiée et demander aux collaborateurs de se resynchroniser, sinon deux historiques incompatibles coexistent.
 
 ---
 
@@ -185,7 +223,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 14-12-2026 | … | Étape 1 (corbeille) vérifiée dans le code et complétée au suivi ; étape 2 (alertes) terminée ; images des cartes de la home branchées ; navbar de la home et ordre des liens admin refaits ; historique Git nettoyé (co-auteur retiré) | Valider les étapes 3 à 6, compléter l'identité et la répartition, réaliser la démonstration | Aucun |
 
 ---
 

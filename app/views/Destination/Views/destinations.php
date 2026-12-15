@@ -19,7 +19,21 @@ $pageUrl = static function (array $params) use ($base_url, $escape): string {
     return $escape($base_url . 'destinations?' . http_build_query($params));
 };
 
-$scenes = ['highlands', 'railway', 'bridge', 'coast', 'savanna', 'city'];
+$destinationPhotos = [
+    'Ambositra' => 'Ambositra.jpg',
+    'Antsirabe' => 'Antsirabe.jpg',
+    'Fianarantsoa' => 'Fianarantsoa.jpg',
+    'Mahajanga' => 'Mahajanga.jpg',
+    'Mananjary' => 'Mananjary.jpg',
+    'Manakara' => 'Manakara.jpg',
+    'Miarinarivo' => 'Miarinarivo.jpg',
+    'Morondava' => 'Morondava.jpg',
+    'Sambava' => 'Sambava.jpg',
+    'Toamasina' => 'Toamasina.jpg',
+    'Toliara' => 'Toliara.jpg',
+    'Tsiroanomandidy' => 'Tsiroanomandidy.jpg',
+    'Ihosy' => 'Ihosy.jpg',
+];
 $sortOptions = [
     'proches' => 'Plus proches',
     'moins-cheres' => 'Moins chères',
@@ -90,17 +104,19 @@ ob_start();
                         ? 'Tarif sur demande'
                         : 'dès ' . number_format((float) $fare, 0, ',', ' ') . ' Ar';
                     $meta = $fareText . ', environ ' . number_format($distance, 0, ',', ' ') . ' km';
-                    $scene = $scenes[abs(crc32($city)) % count($scenes)];
+                    $photo = $destinationPhotos[$city] ?? null;
                     $reservationUrl = $base_url . 'reservation?' . http_build_query([
                         'region' => $departure_region,
                         'destination_region' => (string) $destination['region'],
                     ]);
                     ?>
                     <a class="dest-card" href="<?= $escape($reservationUrl) ?>">
-                        <div class="dest-card__photo">
-                            <img src="<?= $escape($base_url . 'assets/destinations/' . $scene . '.svg') ?>"
-                                 alt="<?= $escape('Paysage illustrant ' . $city) ?>" loading="lazy">
-                        </div>
+                        <?php if ($photo !== null): ?>
+                            <div class="dest-card__photo">
+                                <img src="<?= $escape($base_url . 'assets/destinations/photos/' . $photo) ?>"
+                                     alt="<?= $escape($city) ?>" loading="lazy">
+                            </div>
+                        <?php endif; ?>
                         <div class="dest-card__body">
                             <h2 class="dest-card__title"><?= $escape($city) ?></h2>
                             <p class="dest-card__meta"><?= $escape($meta) ?></p>

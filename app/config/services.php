@@ -91,6 +91,26 @@ $userRole = $session->get('role');
 if (!is_string($userRole)) {
     $userRole = '';
 }
+$preferredLanguage = 'fr';
+$notificationsEnabled = true;
+$userId = $session->get('user_id');
+if (is_int($userId) && $userId > 0 && $db instanceof SimplePdo) {
+    $ownerType = in_array($userRole, ['admin', 'gestionnaire'], true) ? 'admin' : 'user';
+    try {
+        $preference = $db->runQuery(
+            'SELECT langue, notifications FROM user_preference WHERE owner_type=? AND owner_id=?',
+            [$ownerType, $userId]
+        )->fetch();
+        if (is_array($preference)) {
+            if (in_array($preference['langue'], ['fr', 'en'], true)) {
+                $preferredLanguage = (string) $preference['langue'];
+            }
+            $notificationsEnabled = (int) $preference['notifications'] === 1;
+        }
+    } catch (\PDOException $exception) {
+        // Avant migration, les préférences restent sur les valeurs par défaut.
+    }
+}
 
 // Native Flight PHP views receive these shared, non-sensitive values.
 $app->view()->set([
@@ -99,6 +119,8 @@ $app->view()->set([
     'logout_csrf_token' => $logoutToken,
     'user_role' => $userRole,
     'email_verified' => $session->get('email_verified') === true,
+    'preferred_language' => $preferredLanguage,
+    'notifications_enabled' => $notificationsEnabled,
 ]);
 
 $flash = new Flash($session);

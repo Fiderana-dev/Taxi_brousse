@@ -51,6 +51,21 @@ class AdminAndDashboardControllerTest extends TestCase
         (new AdminReservationController($app, $this->db, $this->session, $this->flash))->index();
     }
 
+    public function testAdminListAppliesAlertFilterFromDashboardLink(): void
+    {
+        $app = $this->createApp(['alerte' => 'stock-bas']);
+        $app->expects($this->once())->method('render')->with(
+            'admin/reservations/index',
+            $this->callback(static function (array $data): bool {
+                // Le jeu de base n'a aucun départ à 3 places libres ou moins.
+                return $data['alerte'] === 'stock-bas'
+                    && $data['reservations'] === [];
+            })
+        );
+        (new AdminReservationController($app, $this->db, $this->session, $this->flash))->index();
+    }
+
+
     public function testConfirmChangesStatusAndKeepsLineTotal(): void
     {
         $this->session->set('admin_reservations_csrf', 'jeton');
@@ -84,11 +99,51 @@ class AdminAndDashboardControllerTest extends TestCase
                     && $data['stats']['en_attente'] === 1
                     && $data['stats']['ca_confirme'] === 16000.0
                     && $data['stats']['ca_confirme'] === $data['ca_global']
+                    && $data['alerts'] === []
                     && count($data['series']) >= 1;
             })
         );
         (new DashboardController($app, $this->db))->index();
     }
+
+    public function testDashboardViewShowsAlertIconTextAndFilteredListLink(): void
+    {
+        $base_url = '/';
+        $csp_nonce = 'test-nonce';
+        $is_authenticated = true;
+        $user_role = 'admin';
+        $email_verified = true;
+        $logout_csrf_token = '';
+        $breadcrumbs = [];
+        $period = '7j';
+        $periods = [];
+        $stats = [];
+        $series = [];
+        $ca_global = 0.0;
+        $alerts = [
+            [
+                'icon' => '⚠',
+                'label' => 'Stock bas : 1 départ(s) à venir avec 3 places libres ou moins',
+                'url' => '/admin/reservations?alerte=stock-bas',
+            ],
+            [
+                'icon' => '⏰',
+                'label' => 'Réservations en retard : 2 réservation(s) en attente avec un départ déjà passé',
+                'url' => '/admin/reservations?alerte=en-retard',
+            ],
+        ];
+
+        ob_start();
+        require dirname(__DIR__, 2) . '/app/views/admin/dashboard.php';
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('⚠', $html);
+        $this->assertStringContainsString('Stock bas : 1 départ(s) à venir avec 3 places libres ou moins', $html);
+        $this->assertStringContainsString('href="/admin/reservations?alerte=stock-bas"', $html);
+        $this->assertStringContainsString('⏰', $html);
+        $this->assertStringContainsString('href="/admin/reservations?alerte=en-retard"', $html);
+    }
+
 
     /**
      * @param array<string,string> $query

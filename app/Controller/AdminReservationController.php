@@ -68,8 +68,12 @@ class AdminReservationController
         $sort = is_string($rawSort) && in_array($rawSort, ['recent', 'ancien', 'montant', 'statut'], true)
             ? $rawSort
             : 'recent';
+        $rawAlert = $query['alerte'] ?? null;
+        $alert = is_string($rawAlert) && in_array($rawAlert, ['stock-bas', 'en-retard'], true)
+            ? $rawAlert
+            : '';
 
-        $rows = $this->reservations->listAll($status, $date, $sort, $client);
+        $rows = $this->reservations->listAll($status, $date, $sort, $client, $alert);
         $total = 0.0;
         foreach ($rows as $row) {
             if ($row['statut_reservation'] === 'confirmée') {
@@ -83,6 +87,7 @@ class AdminReservationController
             'statut' => $status,
             'date' => $date,
             'client' => $client,
+            'alerte' => $alert,
             'sort' => $sort,
             'total_confirme' => $total,
             'ca_global' => $this->reservations->sumConfirmed(),
@@ -180,6 +185,23 @@ class AdminReservationController
     }
 
     /** @param mixed $params */
+    public function restore($params): void
+    {
+        $id = $this->parseOptionalId(is_array($params) ? ($params['id'] ?? null) : $params);
+        if ($id === null || !$this->validAction()) {
+            $this->fail('Action refusée : formulaire expiré.', '/admin/reservations');
+            return;
+        }
+        if (!$this->reservations->restore($id)) {
+            $this->fail('Réservation introuvable ou déjà restaurée.', '/admin/reservations');
+            return;
+        }
+        $this->audit->log($this->actorId(), 'reservation_restored', 'reservation:' . $id);
+        $this->flash->set('admin_reservations_success', 'Réservation restaurée. Les données liées restent inchangées.');
+        $this->app->redirect('/admin/reservations/' . $id);
+    }
+
+
     public function destroyPermanently($params): void
     {
         $id = $this->parseOptionalId(is_array($params) ? ($params['id'] ?? null) : $params);

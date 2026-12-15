@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Trips\Controller;
 
 use App\Features\Trips\Model\Trajet;
+use App\Utils\Audit;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -14,12 +15,14 @@ class TrajetController
     private Engine $app;
     private Trajet $trajets;
     private Session $session;
+    private Audit $audit;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Audit $audit = null)
     {
         $this->app = $app;
         $this->trajets = new Trajet($db);
         $this->session = $session;
+        $this->audit = $audit ?? new Audit($db);
     }
 
     public function index(): void
@@ -183,16 +186,66 @@ class TrajetController
             $this->app->redirect('/admin/trajets/' . $id);
             return;
         }
+        // Suppression logique : les données liées sont conservées séparément.
+        $this->session->delete('admin_trajets_csrf');
+        if (!$this->trajets->softDelete($id)) {
+            $this->session->set('trajets_error', 'Trajet introuvable ou déjà supprimé.');
+            $this->app->redirect('/admin/trajets');
+            return;
+        }
+        $actor = $this->session->get('user_id');
+        $this->audit->log(is_int($actor) ? $actor : null, 'route_soft_deleted', 'trajet:' . $id);
+        $this->session->set('trajets_success', 'Trajet déplacé dans la corbeille.');
+        $this->app->redirect('/admin/trajets');
+    }
+
+    /** @param array<string,mixed> $params */
+    public function restore(array $params): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null, 'admin_trajets_csrf')) {
+            $this->session->set('trajets_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/trajets');
+            return;
+        }
+        $this->session->delete('admin_trajets_csrf');
+        if (!$this->trajets->restore($id)) {
+            $this->session->set('trajets_error', 'Trajet introuvable ou déjà restauré.');
+            $this->app->redirect('/admin/trajets');
+            return;
+        }
+        $actor = $this->session->get('user_id');
+        $this->audit->log(is_int($actor) ? $actor : null, 'route_restored', 'trajet:' . $id);
+        $this->session->set('trajets_success', 'Trajet restauré. Les données liées ne sont pas restaurées automatiquement.');
+        $this->app->redirect('/admin/trajets/' . $id);
+    }
+
+    /** @param array<string,mixed> $params */
+    public function destroyPermanently(array $params): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf($data['csrf_token'] ?? null, 'admin_trajets_csrf')) {
+            $this->session->set('trajets_error', 'La session du formulaire a expiré.');
+            $this->app->redirect('/admin/trajets');
+            return;
+        }
         $dependencies = $this->trajets->deletionDependencies($id);
         if ($dependencies['departures'] > 0 || $dependencies['reservations'] > 0 || $dependencies['payments'] > 0) {
-            $this->session->set('trajets_error', 'Suppression impossible : ce trajet possède ' . $dependencies['departures']
-                . ' départ(s), ' . $dependencies['reservations'] . ' réservation(s) et ' . $dependencies['payments'] . ' paiement(s).');
+            $this->session->set('trajets_error', 'Suppression définitive impossible : des données liées existent encore.');
             $this->app->redirect('/admin/trajets/' . $id);
             return;
         }
         $this->session->delete('admin_trajets_csrf');
-        $this->trajets->deleteRoute($id);
-        $this->session->set('trajets_success', 'Trajet supprimé avec succès.');
+        if (!$this->trajets->deleteRoute($id)) {
+            $this->session->set('trajets_error', 'Trajet introuvable.');
+            $this->app->redirect('/admin/trajets');
+            return;
+        }
+        $actor = $this->session->get('user_id');
+        $this->audit->log(is_int($actor) ? $actor : null, 'route_hard_deleted', 'trajet:' . $id);
+        $this->session->set('trajets_success', 'Trajet supprimé définitivement.');
         $this->app->redirect('/admin/trajets');
     }
 

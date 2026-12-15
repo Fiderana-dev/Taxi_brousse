@@ -100,6 +100,64 @@ class Level2ModelTest extends TestCase
         $this->assertFalse($reservations->cancel(1, 2)); // un autre client ne peut pas l'annuler
     }
 
+    public function testDashboardAlertsAndFilteredListsUseDatabaseCriteria(): void
+    {
+        // Véhicule de 4 places : seuil fixe = 3 places libres restantes.
+        $this->db->exec("INSERT INTO voiture (id_voiture, id_type_voiture, num_voiture) VALUES (3, 1, 'EF-3')");
+        for ($seat = 1; $seat <= 4; $seat++) {
+            $this->db->exec('INSERT INTO place_voiture (id_place_voiture, id_voiture, numero_place) VALUES (' . (31 + $seat) . ', 3, ' . $seat . ')');
+        }
+        // D10 futur avec 1 place occupée -> 3 libres : stock bas.
+        // D11 futur sans réservation -> 4 libres : pas d'alerte.
+        // D12 passé avec réservation en attente -> en retard (et hors stock, passé).
+        // D13 futur annulé -> exclu des deux alertes.
+        $this->db->exec(
+            "INSERT INTO depart_trajet (id_depart, id_trajet, id_voiture, date_depart, statut_depart) VALUES
+                (10, 1, 3, datetime('now', '+1 day'), 'prevu'),
+                (11, 2, 3, datetime('now', '+2 days'), 'prevu'),
+                (12, 3, 3, datetime('now', '-1 day'), 'prevu'),
+                (13, 1, 3, datetime('now', '+2 days'), 'annulé')"
+        );
+        $this->db->exec(
+            "INSERT INTO reservation
+                (id_reservation, id_utilisateur, id_depart, nombre_place_reservation,
+                 montant_reservation, statut_reservation, expires_at, deleted_at)
+             VALUES
+                (10, 1, 10, 1, 8000, 'confirmée', NULL, NULL),
+                (11, 1, 12, 1, 12000, 'en attente', datetime('now', '-10 minutes'), NULL),
+                (12, 2, 13, 1, 8000, 'confirmée', NULL, NULL),
+                (13, 1, 12, 1, 12000, 'en attente', datetime('now', '-10 minutes'), datetime('now'))"
+        );
+        $this->db->exec(
+            "INSERT INTO detail_reservation (id_detail_reservation, id_reservation, id_place_voiture, prix) VALUES
+                (10, 10, 32, 8000), (11, 11, 32, 12000), (12, 12, 32, 8000), (13, 13, 33, 12000)"
+        );
+
+        $reservations = new Reservation($this->db);
+        $alerts = $reservations->alerts();
+
+        $this->assertCount(2, $alerts);
+        $this->assertSame('⚠', $alerts[0]['icon']);
+        $this->assertStringContainsString('Stock bas : 1 départ(s)', $alerts[0]['label']);
+        $this->assertStringContainsString('3 places libres ou moins', $alerts[0]['label']);
+        $this->assertSame('/admin/reservations?alerte=stock-bas', $alerts[0]['url']);
+        $this->assertSame('⏰', $alerts[1]['icon']);
+        $this->assertStringContainsString('Réservations en retard : 1 réservation(s)', $alerts[1]['label']);
+        $this->assertSame('/admin/reservations?alerte=en-retard', $alerts[1]['url']);
+
+        $lowStock = $reservations->listAll('', '', 'recent', '', 'stock-bas');
+        $this->assertCount(1, $lowStock);
+        $this->assertSame(10, (int) $lowStock[0]['id_reservation']);
+
+        $late = $reservations->listAll('', '', 'recent', '', 'en-retard');
+        $this->assertCount(1, $late);
+        $this->assertSame(11, (int) $late[0]['id_reservation']);
+
+        // Hors filtre alerte : les 3 réservations du jeu de base + les 3 non supprimées ajoutées.
+        $this->assertCount(6, $reservations->listAll('', '', 'recent', ''));
+    }
+
+
     public function testDailySeriesUsesHoursForOneDayAndDaysForLongerPeriods(): void
     {
         $reservations = new Reservation($this->db);

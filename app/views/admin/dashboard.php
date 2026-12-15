@@ -7,6 +7,7 @@ $period = isset($period) && is_string($period) ? $period : '7j';
 $periods = isset($periods) && is_array($periods) ? $periods : [];
 $stats = isset($stats) && is_array($stats) ? $stats : [];
 $series = isset($series) && is_array($series) ? $series : [];
+$alerts = isset($alerts) && is_array($alerts) ? $alerts : [];
 $caGlobal = isset($ca_global) && is_numeric($ca_global) ? (float) $ca_global : 0.0;
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $money = static fn(float $value): string => number_format($value, 0, ',', ' ') . ' Ar';
@@ -39,6 +40,22 @@ ob_start();
         <div class="stat"><span class="label">Annulées sur la période</span><div class="value"><?= (int) ($stats['annulees'] ?? 0) ?></div></div>
     </div>
 </section>
+
+<?php if ($alerts !== []): ?>
+<section class="card" aria-labelledby="dashboard-alertes">
+    <h2 id="dashboard-alertes">Alertes</h2>
+    <ul>
+        <?php foreach ($alerts as $alert): ?>
+            <li>
+                <span aria-hidden="true"><?= $escape((string) ($alert['icon'] ?? '')) ?></span>
+                <a href="<?= $escape($base_url . ltrim((string) ($alert['url'] ?? ''), '/')) ?>">
+                    <?= $escape((string) ($alert['label'] ?? '')) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
 
 <section class="card">
     <h2>Évolution des réservations</h2>

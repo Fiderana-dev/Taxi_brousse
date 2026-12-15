@@ -5,23 +5,6 @@ $base_url = isset($base_url) && is_string($base_url) ? $base_url : '/';
 $body_class = 'home-page';
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-$busSvg = '
-<svg class="hero__bus" viewBox="0 0 320 150" role="img" aria-label="Autocar TransNosy">
-    <rect class="bus-body" x="8" y="18" width="304" height="86" rx="16"></rect>
-    <rect class="bus-window" x="22" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="84" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="146" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="208" y="32" width="52" height="30" rx="6"></rect>
-    <rect class="bus-window" x="270" y="32" width="30" height="30" rx="6"></rect>
-    <rect class="bus-stripe" x="8" y="72" width="304" height="10"></rect>
-    <rect class="bus-stripe" x="8" y="88" width="304" height="4"></rect>
-    <circle class="bus-wheel" cx="70" cy="110" r="18"></circle>
-    <circle class="bus-hub" cx="70" cy="110" r="8"></circle>
-    <circle class="bus-wheel" cx="250" cy="110" r="18"></circle>
-    <circle class="bus-hub" cx="250" cy="110" r="8"></circle>
-    <rect x="292" y="80" width="10" height="10" rx="2" fill="#f26722"></rect>
-</svg>';
-
 ob_start();
 ?>
 <section class="hero">
@@ -81,8 +64,9 @@ ob_start();
                 </ul>
                 <p><a class="btn btn--primary" href="<?= $escape($base_url . 'trajets') ?>"><span class="button-label">Voir tous les trajets</span></a></p>
             </div>
-            <div class="vehicles__art" aria-hidden="true"><?= $busSvg ?></div>
-        </div>
+  <div class="hero__art" aria-hidden="true">
+            <img class="hero__image" src="<?= $escape($base_url . 'assets/images/minibus-transnosy.png') ?>" alt="" loading="eager">
+                </div>
     </div>
 </section>
 
@@ -95,13 +79,7 @@ ob_start();
         <div class="feature-grid">
             <article class="feature-card">
                 <div class="feature-card__art" aria-hidden="true">
-                    <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="4">
-                        <rect x="14" y="22" width="86" height="34" rx="8"></rect>
-                        <rect x="100" y="30" width="34" height="26" rx="8"></rect>
-                        <path d="M22 56l10-16h36l10 16M106 56l8-12h16l8 12"></path>
-                        <circle cx="42" cy="62" r="8" fill="currentColor" stroke="none"></circle>
-                        <circle cx="118" cy="62" r="8" fill="currentColor" stroke="none"></circle>
-                    </svg>
+                    <img src="<?= $escape($base_url . 'assets/images/type-voiture/petits-groupes-familles.png') ?>" alt="" loading="lazy">
                 </div>
                 <h3>Petits groupes &amp; familles</h3>
                 <ul>
@@ -113,12 +91,7 @@ ob_start();
 
             <article class="feature-card">
                 <div class="feature-card__art" aria-hidden="true">
-                    <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="4">
-                        <rect x="12" y="18" width="118" height="42" rx="9"></rect>
-                        <path d="M24 30h18v14H24zM50 30h18v14H50zM76 30h18v14H76zM102 30h18v14h-18z"></path>
-                        <circle cx="42" cy="66" r="8" fill="currentColor" stroke="none"></circle>
-                        <circle cx="104" cy="66" r="8" fill="currentColor" stroke="none"></circle>
-                    </svg>
+                    <img src="<?= $escape($base_url . 'assets/images/type-voiture/groupes-evenements.png') ?>" alt="" loading="lazy">
                 </div>
                 <h3>Groupes &amp; événements</h3>
                 <ul>
@@ -130,13 +103,7 @@ ob_start();
 
             <article class="feature-card">
                 <div class="feature-card__art" aria-hidden="true">
-                    <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="4">
-                        <rect x="14" y="20" width="92" height="40" rx="6"></rect>
-                        <path d="M106 28h22l12 16v16h-34z"></path>
-                        <path d="M128 44h12M118 44v16"></path>
-                        <circle cx="44" cy="66" r="8" fill="currentColor" stroke="none"></circle>
-                        <circle cx="116" cy="66" r="8" fill="currentColor" stroke="none"></circle>
-                    </svg>
+                    <img src="<?= $escape($base_url . 'assets/images/type-voiture/longues-courtes-distances.png') ?>" alt="" loading="lazy">
                 </div>
                 <h3>Longues &amp; courtes distances</h3>
                 <ul>
@@ -160,7 +127,7 @@ ob_start();
                 </p>
             </div>
             <div>
-                <p class="reserve__phone"><a href="tel:+261341234567">034 12 345 67</a></p>
+                <p class="reserve__phone"><a href="tel:+261341234567">034 82 008 19</a></p>
                 <a class="btn btn--primary" href="<?= $escape($base_url . 'reservation') ?>"><span class="button-label">Réserver en ligne</span></a>
             </div>
         </div>
